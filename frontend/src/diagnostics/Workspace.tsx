@@ -13,7 +13,7 @@ const label=(v:unknown)=>observationText[str(v)]??str(v)
 const routeLabel=(v:unknown)=>routeText[str(v)]??str(v)
 const entries=(v:unknown)=>Object.entries(obj(v))
 const ms=(v:unknown)=>typeof v==='number'?v+' ms':'—'
-function localizedError(v:unknown){const s=str(v);const map:Record<string,string>={'请求已取消':'Запрос отменён','证书已过期或尚未生效':'Срок действия сертификата истёк или он ещё не вступил в силу','证书校验失败':'Проверка сертификата не пройдена','DNS 解析失败':'Не удалось выполнить DNS-разрешение','请求超时':'Истекло время ожидания запроса'};return map[s]||s}
+function localizedError(v:unknown){const s=str(v);const map:Record<string,string>={'请求已取消':'Запрос отменён','证书已过期或尚未生效':'Срок действия сертификата истёк или он ещё не вступил в силу','证书校验失败':'Проверка сертификата не пройдена','DNS 解析失败':'Не удалось выполнить DNS-разрешение','请求超时':'Истекло время ожидания запроса','查询开始前扫描已结束':'Сканирование завершилось до начала запроса','响应不是 DNS 报文':'Ответ не является DNS-сообщением','DNS 响应过大':'Ответ DNS слишком велик','DNS 响应不完整或与查询不匹配':'Ответ DNS неполный или не соответствует запросу'};return s.startsWith('代理解析失败: ')?'Не удалось разрешить адрес через прокси: '+s.slice('代理解析失败: '.length):s.startsWith('DoH 返回 HTTP ')?'DoH вернул HTTP '+s.slice('DoH 返回 HTTP '.length):s.startsWith('DNS 返回 ')?'DNS вернул '+s.slice('DNS 返回 '.length):(map[s]||s)}
 function download(format:Format, content:string) {
  const url=URL.createObjectURL(new Blob([content],{type:format==='json'?'application/json;charset=utf-8':'text/html;charset=utf-8'}))
  const a=document.createElement('a'); a.href=url; a.download='Claude-проверка-отчёт.'+format

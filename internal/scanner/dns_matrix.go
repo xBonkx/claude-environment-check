@@ -104,7 +104,7 @@ func inspectDNSMatrix(ctx context.Context, timeout time.Duration, routes []route
 
 func measureDNSRow(parent context.Context, timeout time.Duration, row *dnsRow, run func(context.Context) ([]string, error)) {
 	if err := parent.Err(); err != nil {
-		row.Status, row.Error = "not_run", "查询开始前扫描已结束"
+		row.Status, row.Error = "not_run", "Сканирование завершилось до начала запроса"
 		return
 	}
 	ctx, cancel := context.WithTimeout(parent, timeout)
@@ -148,7 +148,7 @@ func dohAnswers(ctx context.Context, timeout time.Duration, route routeSpec, end
 		proxyURL, err := route.proxy(req)
 		if err != nil {
 			row.Proxy = "unknown"
-			return nil, fmt.Errorf("代理解析失败: %w", err)
+			return nil, fmt.Errorf("Не удалось разрешить адрес через прокси: %w", err)
 		}
 		if proxyURL != nil {
 			row.Proxy = redact.Proxy(proxyURL.String())
@@ -165,18 +165,18 @@ func dohAnswers(ctx context.Context, timeout time.Duration, route routeSpec, end
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("DoH 返回 HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("DoH вернул HTTP %d", resp.StatusCode)
 	}
 	contentType, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 	if err != nil || contentType != "application/dns-message" {
-		return nil, errors.New("响应不是 DNS 报文")
+		return nil, errors.New("Ответ не является DNS-сообщением")
 	}
 	response, err := io.ReadAll(io.LimitReader(resp.Body, dns.MaxMsgSize+1))
 	if err != nil {
 		return nil, err
 	}
 	if len(response) > dns.MaxMsgSize {
-		return nil, errors.New("DNS 响应过大")
+		return nil, errors.New("Ответ DNS слишком велик")
 	}
 	var msg dns.Msg
 	if err := msg.Unpack(response); err != nil {
@@ -185,10 +185,10 @@ func dohAnswers(ctx context.Context, timeout time.Duration, route routeSpec, end
 	if !msg.Response || msg.Truncated || msg.Id != query.Id || len(msg.Question) != 1 ||
 		msg.Question[0].Qtype != qt || msg.Question[0].Qclass != dns.ClassINET ||
 		!strings.EqualFold(msg.Question[0].Name, query.Question[0].Name) {
-		return nil, errors.New("DNS 响应不完整或与查询不匹配")
+		return nil, errors.New("Ответ DNS неполный или не соответствует запросу")
 	}
 	if msg.Rcode != dns.RcodeSuccess {
-		return nil, fmt.Errorf("DNS 返回 %s (%d)", dns.RcodeToString[msg.Rcode], msg.Rcode)
+		return nil, fmt.Errorf("DNS вернул %s (%d)", dns.RcodeToString[msg.Rcode], msg.Rcode)
 	}
 	// 只使用查询目标及其 CNAME 链的记录。响应内的其他名称不能作为目标地址。
 	names := map[string]string{}
