@@ -9,7 +9,7 @@ type Props = {
   progress?: string
   onScan: () => void
   viewingSaved?: boolean
-  language?: 'zh' | 'en' | 'ru'
+  language?: 'ru'
   mode: Mode
 }
 const labels = {
@@ -20,20 +20,7 @@ const labels = {
     checks: 'проверок', time: 'Время', seconds: 'с', reportTime: 'Время отчёта', noTime: 'Не указано',
     pass: 'Выполнено', warn: 'Внимание', fail: 'Ошибка', unknown: 'Нет данных',
   },
-  zh: {
-    title: '检测状态', idle: '未开始', running: '检测中', complete: '检测完成', failed: '检测失败', saved: '已打开报告',
-    start: '开始检测', startLocal: '开始本机检测', again: '重新检测', retry: '重试',
-    desktop: '桌面端', local: '本机网页', browser: '浏览器',
-    checks: '项检查', time: '耗时', seconds: '秒', reportTime: '报告时间', noTime: '未记录',
-    pass: '已观察', warn: '需留意', fail: '失败', unknown: '未确定',
-  },
-  en: {
-    title: 'Scan status', idle: 'Ready to scan', running: 'Scanning', complete: 'Scan complete', failed: 'Scan failed', saved: 'Saved report',
-    start: 'Start scan', startLocal: 'Start local scan', again: 'Scan again', retry: 'Retry',
-    desktop: 'Desktop', local: 'Local web', browser: 'Browser',
-    checks: 'checks', time: 'Duration', seconds: 's', reportTime: 'Report time', noTime: 'Unknown',
-    pass: 'Observed', warn: 'Warnings', fail: 'Failed', unknown: 'Unknown',
-  },
+
 } as const
 
 export function ScanStatusPanel({report, running, error, progress, onScan, viewingSaved = false, language = 'ru', mode}: Props) {
