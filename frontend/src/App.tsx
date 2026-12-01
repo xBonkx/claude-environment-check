@@ -6,6 +6,7 @@ import { ScanStatusPanel } from './diagnostics/ScanStatusPanel'
 import type {SafeReport} from './diagnostics/report'
 import {DiagnosticWorkspace} from './diagnostics/Workspace'
 import {NetworkPrivacyPanel} from './diagnostics/NetworkPrivacyPanel'
+import {HistoryPanel} from './diagnostics/HistoryPanel'
 import {dict,type Language} from './i18n'
 import type{Check,Evidence,Report,Route,ScanOptions,Status}from'./types'
 
@@ -38,7 +39,7 @@ export default function App(){
  const [theme,setTheme]=useState(()=>loadPreference('cec-theme','dark')==='light'?'light':'dark')
  const [expert,setExpert]=useState(false)
  const [settings,setSettings]=useState(false)
- const [view,setView]=useState<'diagnostics'|'privacy'>('diagnostics')
+ const [view,setView]=useState<'diagnostics'|'privacy'|'history'>('diagnostics')
  const [running,setRunning]=useState(false)
  const [loaded,setLoaded]=useState<SafeReport|null>(null)
  const [report,setReport]=useState<Report|null>(null)
@@ -78,13 +79,14 @@ export default function App(){
   </header>
   <main>
    <ScanStatusPanel mode="desktop" report={loaded??report} viewingSaved={!!loaded} running={running} error={error} onScan={run} language={lang}/>
-   <nav className="network-nav segmented" aria-label="Разделы программы"><button type="button" className={view==='diagnostics'?'active':''} aria-pressed={view==='diagnostics'} onClick={()=>setView('diagnostics')}>Диагностика</button><button type="button" className={view==='privacy'?'active':''} aria-pressed={view==='privacy'} onClick={()=>setView('privacy')}>Сетевая конфиденциальность</button></nav>
+   <nav className="network-nav segmented" aria-label="Разделы программы"><button type="button" className={view==='diagnostics'?'active':''} aria-pressed={view==='diagnostics'} onClick={()=>setView('diagnostics')}>Диагностика</button><button type="button" className={view==='privacy'?'active':''} aria-pressed={view==='privacy'} onClick={()=>setView('privacy')}>Сетевая конфиденциальность</button><button type="button" className={view==='history'?'active':''} aria-pressed={view==='history'} onClick={()=>setView('history')}>История</button></nav>
    <div hidden={view!=='diagnostics'}>
    <DiagnosticWorkspace key={report?.generated_at||"initial"} report={report} loaded={loaded} setLoaded={setLoaded} save={api.saveShare} openFile={api.openShare}/>
    <OfficialServiceStatus/>
    {!loaded&&report&&<details className="panel detail-panel"><summary>{t.deviceDetails}</summary><Dashboard report={report} expert={expert} setExpert={setExpert} t={t} lang={lang}/></details>}
    </div>
    {view==='privacy'&&<NetworkPrivacyPanel report={loaded?null:report} saved={!!loaded}/>}
+   {view==='history'&&<HistoryPanel report={loaded||running?null:report}/>}
   </main>
   {settings&&<SettingsPanel opts={opts} setOpts={setOpts} close={()=>setSettings(false)} t={t}/>}
   <footer>v0.3.2{!loaded&&report&&' · '+t.rules+' '+report.rules_version}</footer>

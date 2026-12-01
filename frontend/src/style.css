@@ -162,3 +162,12 @@ footer { border-top: 1px solid var(--line); padding: 12px max(20px,calc((100% - 
 .network-route { margin: 8px 0; }
 .network-check { display: grid; grid-template-columns: 1fr auto; gap: 6px; border-bottom: 1px solid var(--line); padding: 10px 0; font-size: 13px; }
 .network-check small { grid-column: 1 / -1; color: var(--muted); }
+
+/* Local troubleshooting history */
+.history-actions { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin:12px 0; }
+.history-actions label { display:grid; gap:6px; flex:1 1 200px; color:var(--muted); font-size:13px; }
+.history-actions select { min-width:0; width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; color:var(--text); background:var(--panel2); }
+.history-scroll { overflow-x:auto; }
+.history-table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; }
+.history-table th,.history-table td { padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+.history-table th { color:var(--muted); font-weight:500; }

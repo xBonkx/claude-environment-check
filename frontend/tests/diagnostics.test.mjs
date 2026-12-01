@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { addHistory, compareHistory, historyEntry, historyLimit, parseHistory, sanitizeHistory } from '../src/diagnostics/history.ts'
 import { inspectDesktopLog, maxLogBytes } from '../src/diagnostics/desktopLog.ts'
 import { openReport, parseError, project, reportHTML, responseExplanation } from '../src/diagnostics/report.ts'
 
@@ -142,4 +143,29 @@ test('Основные HTTP-ошибки объясняются без выво�
  assert.match(responseExplanation(403),/нельзя установить/)
  assert.match(responseExplanation(451),/юридическом ограничении/)
  assert.match(responseExplanation(503),/промежуточный шлюз/)
+})
+
+
+test('История содержит только технические статусы и длительности',()=>{
+ const entry=historyEntry({...sample,duration_ms:1300,checks:[...sample.checks,{id:'desktop.presence',status:'pass',evidence:{path:privateText}},{id:'claude.auth_status',status:'warn',evidence:{secret:privateText}},{id:'route.consistency',status:'warn',summary:privateText}]})
+ assert.ok(entry)
+ assert.equal(entry.duration_ms,1300)
+ assert.deepEqual(entry.checks.map(c=>c.id),['dns.consistency','anthropic.access','websocket.access','desktop.presence'])
+ for(const secret of [...secrets,'2001:db8::1','Asia/Shanghai','zh-CN'])assert.ok(!JSON.stringify(entry).includes(secret))
+ assert.deepEqual(parseHistory(JSON.stringify([entry])),[entry])
+ assert.equal(historyEntry({generated_at:'bad',checks:sample.checks}),null)
+ assert.equal(historyEntry({generated_at:sample.generated_at,checks:[{id:'claude.auth_status',status:'fail'}]}),null)
+ assert.throws(()=>parseHistory('{}'));assert.throws(()=>parseHistory('x'.repeat(256*1024+1)))
+})
+test('История ограничена по объёму, дубликаты заменяются, сравнение различает отсутствующие проверки',()=>{
+ const make=(i,status='pass')=>({generated_at:new Date(Date.UTC(2026,0,i+1)).toISOString(),duration_ms:1000,checks:[{id:'dns.consistency',status,duration_ms:i+50}]})
+ let history=[]
+ for(let i=0;i<30;i++) history=addHistory(history,make(i))
+ assert.equal(history.length,historyLimit)
+ assert.equal(history[0].generated_at,make(29).generated_at)
+ history=addHistory(history,make(29,'warn'))
+ assert.equal(history.length,historyLimit);assert.equal(history[0].checks[0].status,'warn')
+ const prev=historyEntry(make(1));const current=historyEntry({...make(2,'fail'),checks:[...make(2,'fail').checks,{id:'tls.integrity',status:'unknown',duration_ms:0}]})
+ assert.deepEqual(compareHistory(prev,current),[{id:'dns.consistency',before:'pass',after:'fail',changed:true,durationDelta:1},{id:'tls.integrity',before:undefined,after:'unknown',changed:true,durationDelta:undefined}])
+ assert.equal(sanitizeHistory([null,{},history[0],history[0]]).length,1)
 })
