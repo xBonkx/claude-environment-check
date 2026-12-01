@@ -14,7 +14,7 @@ import (
 )
 
 // Windows user-level proxy configuration. Do not serialize raw server strings:
-// 代理地址和 PAC URL 可能含有凭据。
+// Адрес прокси и URL PAC могут содержать учётные данные.
 type systemProxyConfig struct {
 	Enabled       bool
 	Server        string
@@ -26,7 +26,7 @@ type systemProxyConfig struct {
 
 func manualSystemProxy(cfg systemProxyConfig) (func(*http.Request) (*url.URL, error), error) {
 	if cfg.PACConfigured {
-		return nil, errors.New("PAC configured; automatic proxy selection was not evaluated")
+		return nil, errors.New("PAC настроен; автоматический выбор прокси не проверен")
 	}
 	if !cfg.Enabled {
 		return func(*http.Request) (*url.URL, error) { return nil, nil }, nil
@@ -51,12 +51,12 @@ func manualSystemProxy(cfg systemProxyConfig) (func(*http.Request) (*url.URL, er
 		}
 		u, err := url.Parse(raw)
 		if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
-			return nil, errors.New("unsupported manual system proxy")
+			return nil, errors.New("Ручной системный прокси не поддерживается")
 		}
 		servers[scheme] = u
 	}
 	if len(servers) == 0 {
-		return nil, errors.New("no supported HTTP(S) manual system proxy")
+		return nil, errors.New("Не найден поддерживаемый ручной прокси HTTP(S)")
 	}
 	return func(req *http.Request) (*url.URL, error) {
 		host := strings.ToLower(req.URL.Hostname())
@@ -121,7 +121,7 @@ func isSystemBypass(host, port, configured string) bool {
 	return false
 }
 
-// 每次扫描按完整目标缓存系统的选择。同一目标的并发请求共享一次操作。
+// При сканировании выбор прокси кэшируется по полному адресу назначения. Одновременные запросы к одной цели используют общую операцию.
 func systemProxyResolver(cfg systemProxyConfig) func(*http.Request) (*url.URL, error) {
 	if !cfg.PACConfigured && !cfg.AutoDetect {
 		fn, err := manualSystemProxy(cfg)
@@ -166,14 +166,14 @@ func automaticProxyResolver(cfg systemProxyConfig, resolve func(systemProxyConfi
 			cache[key] = result
 			go func() {
 				defer close(result.done)
-				// WinHTTP 是同步调用。限制仍在系统中运行的请求数，超时后释放等待者。
+				// WinHTTP выполняется синхронно. Ограничиваем число активных запросов и освобождаем ожидающих при тайм-ауте.
 				timer := time.NewTimer(4 * time.Second)
 				defer timer.Stop()
 				select {
 				case nativeProxySlots <- struct{}{}:
 					defer func() { <-nativeProxySlots }()
 				case <-timer.C:
-					result.err = errors.New("WinHTTP proxy resolution timed out")
+					result.err = errors.New("Истекло время ожидания выбора прокси WinHTTP")
 					return
 				}
 				result.u, result.err = resolve(cfg, normalized)

@@ -12,7 +12,7 @@ const str=(v:unknown)=>typeof v==='string'||typeof v==='number'?String(v):''
 const label=(v:unknown)=>observationText[str(v)]??str(v)
 const routeLabel=(v:unknown)=>routeText[str(v)]??str(v)
 const entries=(v:unknown)=>Object.entries(obj(v))
-const ms=(v:unknown)=>typeof v==='number'?v+' ms':'—'
+const ms=(v:unknown)=>typeof v==='number'?v+' мс':'—'
 function localizedError(v:unknown){const s=str(v);const map:Record<string,string>={'请求已取消':'Запрос отменён','证书已过期或尚未生效':'Срок действия сертификата истёк или он ещё не вступил в силу','证书校验失败':'Проверка сертификата не пройдена','DNS 解析失败':'Не удалось выполнить DNS-разрешение','请求超时':'Истекло время ожидания запроса','查询开始前扫描已结束':'Сканирование завершилось до начала запроса','响应不是 DNS 报文':'Ответ не является DNS-сообщением','DNS 响应过大':'Ответ DNS слишком велик','DNS 响应不完整或与查询不匹配':'Ответ DNS неполный или не соответствует запросу'};return s.startsWith('代理解析失败: ')?'Не удалось разрешить адрес через прокси: '+s.slice('代理解析失败: '.length):s.startsWith('DoH 返回 HTTP ')?'DoH вернул HTTP '+s.slice('DoH 返回 HTTP '.length):s.startsWith('DNS 返回 ')?'DNS вернул '+s.slice('DNS 返回 '.length):(map[s]||s)}
 function download(format:Format, content:string) {
  const url=URL.createObjectURL(new Blob([content],{type:format==='json'?'application/json;charset=utf-8':'text/html;charset=utf-8'}))
@@ -58,7 +58,7 @@ function Evidence({data}:{data:Bag}) {
  {data.scan_api_origin!==undefined&&<p>Фактический адрес проверки　{str(data.scan_api_origin)}</p>}
  {data.configured_api_origin!==undefined&&<p>Адрес, настроенный для текущего процесса　{str(data.configured_api_origin)||'Не задано'}</p>}
  {typeof data.logged_in==='boolean'&&<p>Claude Code　{data.logged_in?'Выполнен вход':'Вход не выполнен'}</p>}
- {typeof data.pac_configured==='boolean'&&<p>PAC Настроено　{data.pac_configured?'Настроено':'Не настроено'}</p>}
+ {typeof data.pac_configured==='boolean'&&<p>Настройка PAC　{data.pac_configured?'Настроено':'Не настроено'}</p>}
  {typeof data.auto_detect==='boolean'&&<p>Автоматическое обнаружение прокси　{data.auto_detect?'Включено':'Выключено'}</p>}
  {children.map(([name,value])=>{const c=obj(value),route=name.substring(name.lastIndexOf('.')+1);return <div className="diag-route" key={name}><b>{routeLabel(route)} · {statusNames[str(c.status)]??'Не определено'}</b>{c.summary?<p>{str(c.summary)}</p>:null}<Evidence data={obj(c.evidence)}/></div>})}
  </>

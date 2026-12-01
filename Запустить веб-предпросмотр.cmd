@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 setlocal
 if not defined CEC_WEB_PORT set "CEC_WEB_PORT=4175"
 where node.exe >nul 2>&1

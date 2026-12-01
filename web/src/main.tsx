@@ -123,7 +123,7 @@ function ReportView({ report, expert, setExpert }: { report: Report; expert: boo
     <section className="panel">
       <h2>Внешний адрес на разных маршрутах</h2>
       {isLocal ? <div className="local-routes">{report.routes.map((r, i) => <div className="route-node" key={i}>
-        <b>{r.name === 'direct' ? 'Прямое соединение' : r.name === 'environment' ? 'Прокси из переменных окружения' : r.name === 'windows-system' ? 'Windows Системный прокси Windows' : r.name}</b>
+        <b>{r.name === 'direct' ? 'Прямое соединение' : r.name === 'environment' ? 'Прокси из переменных окружения' : r.name === 'windows-system' ? 'Системный прокси Windows' : r.name}</b>
         <span>Публичный IP: {r.public_ip || 'Не подтверждён'}; Источник: {r.source || 'Не записан'}{(r as RouteWithProxy).egress_proxy ? '; Прокси для проверки внешнего IP: ' + (r as RouteWithProxy).egress_proxy : ''}{(r as RouteWithProxy).proxy ? '; Прокси маршрута: ' + (r as RouteWithProxy).proxy : ''}</span>
         {(r.country || r.country_code || r.asn || r.organization) && <span>; Регион / сеть: {[r.country || r.country_code, r.asn, r.organization].filter(Boolean).join(' / ')}{(r as RouteWithProxy).geo_source ? '（Источник: ' + (r as RouteWithProxy).geo_source + '）' : ''}</span>}
         {(r as RouteWithProxy).geo_error && <span>; Не удалось определить регион: {(r as RouteWithProxy).geo_error}</span>}
@@ -151,7 +151,7 @@ function ReportView({ report, expert, setExpert }: { report: Report; expert: boo
 
     {report.evidence.length > 0 && <section className="panel">
       <h2>Основания диагностики</h2>
-      {report.evidence.map((e, i) => <div className="evidence" key={i}><span>{e.message}</span><em>{e.confidence}</em></div>)}
+      {report.evidence.map((e, i) => <div className="evidence" key={i}><span>{e.message}</span><em>{({high:'Высокая',medium:'Средняя',low:'Низкая'} as Record<string,string>)[e.confidence] || e.confidence}</em></div>)}
     </section>}
 
   </>
@@ -172,7 +172,7 @@ const localTitles: Record<string, string> = {
 function CheckRow({ check, expert, local }: { check: Check; expert: boolean; local: boolean }) {
   const title = local ? (localTitles[check.id] || check.title) : check.title
   return <details className={'check ' + check.status} open={expert || check.status === 'fail'}>
-    <summary><StatusBadge status={check.status} /><b>{title}</b>{check.duration_ms !== undefined && <small>{check.duration_ms} ms</small>}</summary>
+    <summary><StatusBadge status={check.status} /><b>{title}</b>{check.duration_ms !== undefined && <small>{check.duration_ms} мс</small>}</summary>
     <pre>{JSON.stringify({ id: check.id, 'Исходный результат': check.summary, 'Источник': check.source, 'Данные': check.evidence }, null, 2)}</pre>
   </details>
 }

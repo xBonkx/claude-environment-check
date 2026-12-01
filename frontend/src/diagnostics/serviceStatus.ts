@@ -37,7 +37,7 @@ export async function fetchServiceStatus(signal: AbortSignal) {
   const response = await fetch(statusEndpoint, {
     credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'error', signal,
   })
-  if (!response.ok) throw new Error('Официальная страница состояния вернула HTTP ' + response.status + '。')
+  if (!response.ok) throw new Error('Официальная страница состояния вернула HTTP ' + response.status + '.')
   if (!response.body) throw new Error('Официальная страница состояния вернула пустой ответ.')
   const reader = response.body.getReader()
   const decoder = new TextDecoder()

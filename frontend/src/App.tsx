@@ -167,7 +167,7 @@ function RouteFlow({report,t}:{report:Report;t:Copy}){
    <span>{'Прокси, выбранный для Anthropic: '}{route.proxy?maskShort(String(route.proxy)):'Прокси не обнаружен'}</span>
    <span>{'Прокси для проверки внешнего IP: '}{route.egress_proxy?maskShort(String(route.egress_proxy)):'Прямое соединение или не определено'}</span>
    <span>{'Адрес, полученный при проверке: '}{route.public_ip?String(route.public_ip)+(route.country_code?' · '+String(route.country_code):''):t.routeUnknown}</span>
-   <small>{'Источник данных о внешнем адресе: '}{friendlySource(String(route.source||t.routeUnknown),lang)}</small>
+   <small>{'Источник данных о внешнем адресе: '}{friendlySource(String(route.source||t.routeUnknown),'ru')}</small>
    <small>{'Страна и оператор: '}{joinKnown([route.country,route.asn,route.organization])||t.routeUnknown}{route.geo_source?' · '+route.geo_source:''}{route.geo_error?' · '+route.geo_error:''}</small>
   </div>)}</div>
   <p className="panel-hint">{'Доступность Anthropic — сводный результат по выбранным маршрутам: '}{statusText(checks.find(c=>c.id==='anthropic.access')?.status||'unknown',t)}{' Откройте проверки ниже, чтобы посмотреть подробности.'}</p>
@@ -185,7 +185,7 @@ function CheckRow({check,expert,t,lang}:{check:Check;expert:boolean;t:Copy;lang:
  const details=expert||open
  const h=humanCheck(check,lang)
  const status=normalizeStatus(check.status)
- return <div className="check-row"><button className="check-main" onClick={()=>setOpen(!open)}><StatusBadge value={status} t={t}/><div><b>{h.title}</b></div><span className="meta">{check.duration_ms?check.duration_ms+' ms':''}</span>{open?<ChevronDown/>:<ChevronRight/>}</button>{details&&<div className="check-detail">{h.tech&&<p className="tech-note">{h.tech}</p>}{check.source&&<p><b>{t.source}:</b> {friendlySource(String(check.source),lang)}</p>}{check.summary&&<p><b>{t.rawResult}:</b> {friendlyRawSummary(String(check.summary),lang)}</p>}{check.remediation&&<p>{friendlyRecommendation(String(check.remediation),lang)}</p>}{check.evidence!==undefined&&<details><summary>{t.rawEvidence}</summary><pre>{JSON.stringify(check.evidence,null,2)}</pre></details>}</div>}</div>
+ return <div className="check-row"><button className="check-main" onClick={()=>setOpen(!open)}><StatusBadge value={status} t={t}/><div><b>{h.title}</b></div><span className="meta">{check.duration_ms?check.duration_ms+' мс':''}</span>{open?<ChevronDown/>:<ChevronRight/>}</button>{details&&<div className="check-detail">{h.tech&&<p className="tech-note">{h.tech}</p>}{check.source&&<p><b>{t.source}:</b> {friendlySource(String(check.source),lang)}</p>}{check.summary&&<p><b>{t.rawResult}:</b> {friendlyRawSummary(String(check.summary),lang)}</p>}{check.remediation&&<p>{friendlyRecommendation(String(check.remediation),lang)}</p>}{check.evidence!==undefined&&<details><summary>{t.rawEvidence}</summary><pre>{JSON.stringify(check.evidence,null,2)}</pre></details>}</div>}</div>
 }
 function StatusBadge({value,t}:{value:Status;t:Copy}){const v=normalizeStatus(value);return <span className={'status '+v}><i/>{statusText(v,t)}</span>}
 function statusText(value:Status,t:Copy){return t[normalizeStatus(value)]}
@@ -223,7 +223,7 @@ function humanCheck(c:Check,_lang:Language) {
   'dns.consistency':['DNS-разрешение','Сравниваются записи A и AAAA системного и публичных DNS-резолверов.'],
   'system.readiness':['Система и установка','Считываются параметры устройства и версия установленного Claude Code.'],
   'websocket.access':['Подключение WebSocket','Проверяется рукопожатие с указанным Probe-сервером или публичным сервисом эхо-ответов.'],
-  'anthropic.authenticated':['Проверка API-ключа','Проверяется доступ ключа к endpoint models.'],
+  'anthropic.authenticated':['Проверка API-ключа','Проверяется доступ ключа к конечной точке models.'],
   'claude.doctor':['Встроенная диагностика Claude Code','Запускается claude doctor и сохраняется краткий результат диагностики.'],
  }
  const row=methods[c.id.split('.').slice(0,2).join('.')]

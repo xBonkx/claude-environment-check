@@ -39,7 +39,7 @@ func readSystemProxy() (systemProxyConfig, error) {
 	var raw winUserProxy
 	ok, _, e := getUserConfig.Call(uintptr(unsafe.Pointer(&raw)))
 	if ok == 0 {
-		return systemProxyConfig{}, fmt.Errorf("WinHTTP user configuration: %w", e)
+		return systemProxyConfig{}, fmt.Errorf("Настройки пользователя WinHTTP: %w", e)
 	}
 	pac := takeWinHTTPString(raw.AutoConfigURL)
 	proxy := takeWinHTTPString(raw.Proxy)
@@ -64,7 +64,7 @@ type winProxyInfo struct {
 func resolveNativeProxy(cfg systemProxyConfig, req *http.Request) (*url.URL, error) {
 	target, err := windows.UTF16PtrFromString(req.URL.String())
 	if err != nil {
-		return nil, errors.New("invalid proxy target")
+		return nil, errors.New("Некорректный адрес назначения прокси")
 	}
 	handle, _, e := openWinHTTP.Call(0, 1, 0, 0, 0) // WINHTTP_ACCESS_TYPE_NO_PROXY
 	if handle == 0 {
@@ -81,7 +81,7 @@ func resolveNativeProxy(cfg systemProxyConfig, req *http.Request) (*url.URL, err
 		options.Flags |= 2
 		options.Config, err = windows.UTF16PtrFromString(cfg.PACURL)
 		if err != nil {
-			return nil, errors.New("invalid PAC URL")
+			return nil, errors.New("Некорректный URL PAC")
 		}
 	}
 	var info winProxyInfo
@@ -89,7 +89,7 @@ func resolveNativeProxy(cfg systemProxyConfig, req *http.Request) (*url.URL, err
 	runtime.KeepAlive(target)
 	runtime.KeepAlive(options)
 	if ok == 0 {
-		return nil, fmt.Errorf("WinHTTP 自动代理解析失败: %w", e)
+		return nil, fmt.Errorf("WinHTTP: не удалось автоматически определить прокси: %w", e)
 	}
 	proxy := takeWinHTTPString(info.Proxy)
 	bypass := takeWinHTTPString(info.Bypass)
@@ -97,10 +97,10 @@ func resolveNativeProxy(cfg systemProxyConfig, req *http.Request) (*url.URL, err
 	case 1:
 		return nil, nil // WINHTTP_ACCESS_TYPE_NO_PROXY
 	case 3:
-		// WinHTTP 可能返回多个候选。不能保证 Go 与 Windows 的故障转移相同。
-		// 对无法精确表达的代理列表保留错误，避免选错路径。
+		// WinHTTP может вернуть несколько вариантов. Порядок переключения Go и Windows может различаться.
+		// Если список прокси нельзя точно представить, возвращаем ошибку, чтобы не выбрать неверный маршрут.
 		if strings.ContainsAny(proxy, "; \t,") {
-			return nil, errors.New("WinHTTP 返回了多个代理或不支持的结果")
+			return nil, errors.New("WinHTTP вернул несколько прокси или неподдерживаемый результат")
 		}
 		selectProxy, err := manualSystemProxy(systemProxyConfig{Enabled: true, Server: proxy, Bypass: bypass})
 		if err != nil {
@@ -108,6 +108,6 @@ func resolveNativeProxy(cfg systemProxyConfig, req *http.Request) (*url.URL, err
 		}
 		return selectProxy(req)
 	default:
-		return nil, errors.New("WinHTTP 返回了无法识别的代理类型")
+		return nil, errors.New("WinHTTP вернул неизвестный тип прокси")
 	}
 }

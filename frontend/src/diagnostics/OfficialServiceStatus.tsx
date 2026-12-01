@@ -42,7 +42,7 @@ export function OfficialServiceStatus() {
       {error && <p>{error}</p>}
       {result && <><ul>{result.rows.map(row => <li key={row.name}>{row.name}　{row.label}</li>)}</ul>
         <small>Время обновления официальной страницы　{result.updatedAt ? new Date(result.updatedAt).toLocaleString('ru-RU') : 'Не указано'}</small></>}
-      {!busy && checkedAt && <small>Время проверки на этом компьютере　{checkedAt.toLocaleString()}</small>}
+      {!busy && checkedAt && <small>Время проверки на этом компьютере　{checkedAt.toLocaleString('ru-RU')}</small>}
     </div>
     <a href="https://status.claude.com/" target="_blank" rel="noreferrer">Посмотреть официальные сообщения об инцидентах</a>
   </section>

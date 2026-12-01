@@ -9,9 +9,9 @@ import (
 )
 
 func readSystemProxy() (systemProxyConfig, error) {
-	return systemProxyConfig{}, errors.New("Windows user proxy settings unavailable on this platform")
+	return systemProxyConfig{}, errors.New("Настройки прокси Windows недоступны на этой платформе")
 }
 
 func resolveNativeProxy(systemProxyConfig, *http.Request) (*url.URL, error) {
-	return nil, errors.New("WinHTTP unavailable")
+	return nil, errors.New("WinHTTP недоступен")
 }

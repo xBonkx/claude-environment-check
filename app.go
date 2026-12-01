@@ -31,9 +31,9 @@ func (a *App) Version() map[string]string {
 }
 func (a *App) Scan(opts model.ScanOptions) model.Report { return a.scanner.Scan(a.ctx, opts) }
 
-// 桌面使用系统文件选择器，使 WebView2 在关闭对话框后能正常恢复焦点。
+// Используем системный диалог, чтобы WebView2 восстанавливал фокус после его закрытия.
 func (a *App) OpenShare() (string, error) {
-	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: "打开本地诊断报告", Filters: []runtime.FileFilter{{DisplayName: "诊断报告（JSON / HTML）", Pattern: "*.json;*.html"}}})
+	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: "Открыть локальный отчёт диагностики", Filters: []runtime.FileFilter{{DisplayName: "Отчёты диагностики (JSON / HTML)", Pattern: "*.json;*.html"}}})
 	if err != nil || path == "" {
 		return "", err
 	}
@@ -45,45 +45,45 @@ const maxShareBytes = 2 << 20
 func readShareFile(path string) (string, error) {
 	ext := strings.ToLower(filepath.Ext(path))
 	if ext != ".json" && ext != ".html" {
-		return "", fmt.Errorf("请选择 JSON 或 HTML 报告")
+		return "", fmt.Errorf("Выберите отчёт JSON или HTML")
 	}
 	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() {
-		return "", fmt.Errorf("无法读取选定的报告文件")
+		return "", fmt.Errorf("Не удалось прочитать выбранный файл отчёта")
 	}
 	if info.Size() > maxShareBytes {
-		return "", fmt.Errorf("报告超过 2 MiB")
+		return "", fmt.Errorf("Размер отчёта превышает 2 МиБ")
 	}
 	file, err := os.Open(path)
 	if err != nil {
-		return "", fmt.Errorf("无法打开选定的报告文件")
+		return "", fmt.Errorf("Не удалось открыть выбранный файл отчёта")
 	}
 	defer file.Close()
 	data, err := io.ReadAll(io.LimitReader(file, maxShareBytes+1))
 	if err != nil {
-		return "", fmt.Errorf("读取报告失败")
+		return "", fmt.Errorf("Не удалось прочитать отчёт")
 	}
 	if len(data) > maxShareBytes {
-		return "", fmt.Errorf("报告超过 2 MiB")
+		return "", fmt.Errorf("Размер отчёта превышает 2 МиБ")
 	}
 	if len(data) == 0 {
-		return "", fmt.Errorf("报告文件为空")
+		return "", fmt.Errorf("Файл отчёта пуст")
 	}
 	return string(data), nil
 }
 
 func (a *App) SaveShare(format string, content string) (string, error) {
 	if format != "json" && format != "html" {
-		return "", fmt.Errorf("不支持的报告格式")
+		return "", fmt.Errorf("Формат отчёта не поддерживается")
 	}
 	if len(content) == 0 || len(content) > maxShareBytes {
-		return "", fmt.Errorf("报告必须在 2 MiB 以内")
+		return "", fmt.Errorf("Размер отчёта должен быть не более 2 МиБ")
 	}
 	if format == "json" && !json.Valid([]byte(content)) {
-		return "", fmt.Errorf("JSON 格式无效")
+		return "", fmt.Errorf("Некорректный формат JSON")
 	}
 	ext := "." + format
-	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{Title: "保存脱敏报告", DefaultFilename: "claude-environment-report" + ext, Filters: []runtime.FileFilter{{DisplayName: strings.ToUpper(format) + " 报告", Pattern: "*" + ext}}})
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{Title: "Сохранить обезличенный отчёт", DefaultFilename: "claude-environment-report" + ext, Filters: []runtime.FileFilter{{DisplayName: strings.ToUpper(format) + " — отчёт", Pattern: "*" + ext}}})
 	if err != nil || path == "" {
 		return path, err
 	}
@@ -91,7 +91,7 @@ func (a *App) SaveShare(format string, content string) (string, error) {
 		path += ext
 	}
 	if !strings.EqualFold(filepath.Ext(path), ext) {
-		return "", fmt.Errorf("文件扩展名应为 %s", ext)
+		return "", fmt.Errorf("Расширение файла должно быть %s", ext)
 	}
 	return path, os.WriteFile(path, []byte(content), 0600)
 }
@@ -108,12 +108,12 @@ func (a *App) ExportHTML(report model.Report) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	doc := "<!doctype html><html lang=zh-CN><meta charset=utf-8><title>环境诊断报告</title><h1>环境诊断报告</h1><pre>" + html.EscapeString(string(data)) + "</pre></html>"
+	doc := "<!doctype html><html lang=ru><meta charset=utf-8><title>Отчёт диагностики среды</title><h1>Отчёт диагностики среды</h1><pre>" + html.EscapeString(string(data)) + "</pre></html>"
 	return a.SaveShare("html", doc)
 }
 func (a *App) OpenURL(raw string) error {
 	if !strings.HasPrefix(raw, "https://") {
-		return fmt.Errorf("only HTTPS links are allowed")
+		return fmt.Errorf("Разрешены только HTTPS-ссылки")
 	}
 	runtime.BrowserOpenURL(a.ctx, raw)
 	return nil

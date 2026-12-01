@@ -151,7 +151,7 @@ async function createSession(probe: string): Promise<ProbeSession> {
   const r = await fetch(probe + '/v1/session', { method: 'POST', cache: 'no-store' })
   if (!r.ok) throw new Error('HTTP ' + r.status)
   const j = await r.json()
-  if (!j.token) throw new Error('Probe Токен не получен')
+  if (!j.token) throw new Error('Не получен токен Probe')
   return j
 }
 
@@ -183,7 +183,7 @@ async function publicFallback(timeoutMs: number, onProgress: (message: string) =
       if (!isIPAddress(ip) || !isPublicAddress(ip)) throw new Error('Не получен действительный публичный IP')
       return { route: { name: 'public-fallback', public_ip: ip, source: service.name, websocket: 'unknown' }, failures }
     } catch (err) {
-      failures.push(service.name + '：' + (err instanceof Error && err.name === 'AbortError' ? 'Тайм-аут' : errorText(err)))
+      failures.push(service.name + ': ' + (err instanceof Error && err.name === 'AbortError' ? 'Тайм-аут' : errorText(err)))
     } finally { window.clearTimeout(timer) }
   }
   throw new Error(failures.join('; '))
@@ -230,9 +230,9 @@ async function websocketCheck(probe: string, token: string, httpIP: string | und
 function openWS(url: string): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url)
-    const timer = window.setTimeout(() => { try { ws.close() } catch {}; reject(new Error('timeout')) }, 8000)
+    const timer = window.setTimeout(() => { try { ws.close() } catch {}; reject(new Error('Истекло время ожидания')) }, 8000)
     ws.onmessage = e => { window.clearTimeout(timer); try { resolve(JSON.parse(String(e.data))) } catch { resolve({ raw: String(e.data) }) }; try { ws.close() } catch {} }
-    ws.onerror = () => { window.clearTimeout(timer); reject(new Error('websocket error')) }
+    ws.onerror = () => { window.clearTimeout(timer); reject(new Error('Ошибка WebSocket')) }
     ws.onclose = () => window.clearTimeout(timer)
   })
 }

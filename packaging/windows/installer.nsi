@@ -10,6 +10,8 @@ Page instfiles
 UninstPage uninstConfirm
 UninstPage instfiles
 
+LoadLanguageFile "${NSISDIR}\Contrib\Language files\Russian.nlf"
+
 Section "Установка"
   SetOutPath "$INSTDIR"
   File "..\..\build\bin\ClaudeEnvironmentCheck.exe"
@@ -22,7 +24,7 @@ Section "Установка"
   CreateShortcut "$SMPROGRAMS\Проверка среды Claude\Удаление.lnk" "$INSTDIR\Uninstall.exe"
 SectionEnd
 
-Section "Удаление"
+Section "Uninstall"
   Delete "$INSTDIR\ClaudeEnvironmentCheck.exe"
   Delete "$INSTDIR\claude-env-check.exe"
   Delete "$INSTDIR\README.md"
