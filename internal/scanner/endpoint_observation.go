@@ -206,17 +206,17 @@ func transportError(err error) string {
 	var ne net.Error
 	switch {
 	case errors.Is(err, context.Canceled):
-		return "请求已取消"
+		return "Запрос отменён"
 	case errors.As(err, &ce):
 		var ci x509.CertificateInvalidError
 		if errors.As(ce.Err, &ci) && ci.Reason == x509.Expired {
-			return "证书已过期或尚未生效"
+			return "Срок действия сертификата истёк или сертификат ещё не вступил в силу"
 		}
-		return "证书校验失败"
+		return "Проверка сертификата не пройдена"
 	case errors.As(err, &de):
-		return "DNS 解析失败"
+		return "Не удалось выполнить DNS-разрешение"
 	case errors.As(err, &ne) && ne.Timeout():
-		return "请求超时"
+		return "Истекло время ожидания запроса"
 	default:
 		return redact.Text(err.Error())
 	}
@@ -319,34 +319,34 @@ func classifyEndpointStatus(code int) string {
 }
 func apiStatusSummary(name string, item map[string]any) string {
 	status, _ := item["status"].(int)
-	msg := fmt.Sprintf("%s HTTP %d", name, status)
+	msg := fmt.Sprintf("%s: HTTP %d", name, status)
 	if t, ok := item["error_type"].(string); ok {
 		msg += " " + t
 	}
 	if code, ok := item["error_code"].(string); ok {
 		if strings.Contains(code, "spend_limit") {
-			msg += "，达到支出额度限制"
+			msg += " — достигнут лимит расходов"
 		} else if code == "ramp_limit_exceeded" {
-			msg += "，请求量增长触发限流"
+			msg += " — рост числа запросов вызвал ограничение частоты"
 		}
 		msg += " (" + code + ")"
 	}
 	if status == 429 && item["error_code"] == nil {
-		msg += "，具体限额原因待确认"
+		msg += " — конкретная причина ограничения пока не установлена"
 	}
 	if retry, ok := item["retry_after"].(string); ok {
-		msg += "，Retry-After " + retry
+		msg += " — Retry-After " + retry
 	}
 	switch item["response_detail"] {
 	case "organization_spend_limit":
-		msg += "，达到组织自设支出上限"
+		msg += " — достигнут установленный организацией лимит расходов"
 	case "workspace_spend_limit":
-		msg += "，达到工作区自设支出上限"
+		msg += " — достигнут установленный рабочей областью лимит расходов"
 	case "browser_origin_restricted":
-		msg += "，组织设置限制浏览器直接访问"
+		msg += " — настройки организации запрещают прямой доступ браузера"
 	}
 	if hint, ok := item["should_retry"].(bool); ok && !hint {
-		msg += "，响应明确建议停止重试"
+		msg += " — ответ явно рекомендует не повторять запрос"
 	}
 	return msg
 }

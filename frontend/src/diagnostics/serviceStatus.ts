@@ -6,11 +6,11 @@ const components = [
 ]
 
 const states = {
-  operational: '运行正常',
-  degraded_performance: '性能下降',
-  partial_outage: '部分中断',
-  major_outage: '大范围中断',
-  under_maintenance: '维护中',
+  operational: 'Работает штатно',
+  degraded_performance: 'Снижение производительности',
+  partial_outage: 'Частичный сбой',
+  major_outage: 'Крупный сбой',
+  under_maintenance: 'Техническое обслуживание',
 }
 const record = (v: unknown): Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v) ? v as Record<string, unknown> : {}
@@ -19,7 +19,7 @@ export function parseServiceStatus(value: unknown) {
   const data = record(value)
   const page = record(data.page)
   if (page.id !== 'tymt9n04zgry' || !Array.isArray(data.components))
-    throw new Error('官方状态页返回了无法识别的数据。')
+    throw new Error('Официальная страница состояния вернула данные в неизвестном формате.')
   const rows = data.components.map(record)
   const updated = typeof page.updated_at === 'string' ? Date.parse(page.updated_at) : NaN
   return {
@@ -27,7 +27,7 @@ export function parseServiceStatus(value: unknown) {
     rows: components.map(({id, name}) => {
       const state = rows.find(row => row.id === id)?.status
       const label = typeof state === 'string' && Object.prototype.hasOwnProperty.call(states, state)
-        ? states[state as keyof typeof states] : '未知'
+        ? states[state as keyof typeof states] : 'Неизвестно'
       return { name, label }
     }),
   }
@@ -37,8 +37,8 @@ export async function fetchServiceStatus(signal: AbortSignal) {
   const response = await fetch(statusEndpoint, {
     credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'error', signal,
   })
-  if (!response.ok) throw new Error('官方状态页返回 HTTP ' + response.status + '。')
-  if (!response.body) throw new Error('官方状态页返回空响应。')
+  if (!response.ok) throw new Error('Официальная страница состояния вернула HTTP ' + response.status + '。')
+  if (!response.body) throw new Error('Официальная страница состояния вернула пустой ответ.')
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let text = ''
@@ -50,7 +50,7 @@ export async function fetchServiceStatus(signal: AbortSignal) {
       bytes += chunk.value.length
       if (bytes > 1024 * 1024) {
         await reader.cancel()
-        throw new Error('官方状态页响应超过读取上限。')
+        throw new Error('Размер ответа официальной страницы состояния превышает лимит чтения.')
       }
       text += decoder.decode(chunk.value, {stream:true})
     }

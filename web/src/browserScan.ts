@@ -12,39 +12,39 @@ export async function scanEnvironment(opts: ScanOptions, onProgress: (message: s
   const routes: Route[] = []
   const evidence: Evidence[] = []
 
-  onProgress('已读取浏览器信息，正在检查 Probe 配置。')
+  onProgress('Данные браузера получены. Проверка настроек Probe.')
   checks.push(browserProfileCheck(platform))
 
   const probe = normalizeProbe(opts.probe_url)
   let session: ProbeSession | null = null
   if (probe) {
     try {
-      onProgress('正在创建 Probe 会话并观察浏览器出口。')
-      session = await withTimeout(createSession(probe), timeoutMs, 'Probe 会话超时')
-      const obs = await withTimeout(observeProbe(probe, session.token), timeoutMs, 'Probe 出口观察超时')
+      onProgress('Создание сеанса Probe и проверка внешнего адреса браузера.')
+      session = await withTimeout(createSession(probe), timeoutMs, 'Истекло время ожидания сеанса Probe')
+      const obs = await withTimeout(observeProbe(probe, session.token), timeoutMs, 'Истекло время ожидания проверки внешнего адреса через Probe')
       const route = routeFromObserve(obs, 'browser-probe', probe)
       routes.push(route)
       const nonPublic = Boolean(obs.ip && isIPAddress(obs.ip) && !isPublicAddress(obs.ip))
-      checks.push(check('route.web_probe', 'proxy', 'Probe 观察到的来源地址', route.public_ip ? 'pass' : 'unknown', route.public_ip ? 'Probe 已记录公网来源地址。' : nonPublic ? 'Probe 收到回环、私网或保留地址。' : 'Probe 未返回可判断的公网来源地址。', 20, Boolean(route.public_ip), probe, { observe: obs }))
+      checks.push(check('route.web_probe', 'proxy', 'Внешний IP по данным Probe', route.public_ip ? 'pass' : 'unknown', route.public_ip ? 'Probe зафиксировал публичный IP-адрес.' : nonPublic ? 'Probe получил loopback-, частный или зарезервированный адрес.' : 'Probe не вернул адрес, который можно определить как публичный.', 20, Boolean(route.public_ip), probe, { observe: obs }))
       const hasTLS = Boolean(obs.tls && ['version', 'ja3', 'ja3_hash'].some(key => typeof obs.tls?.[key] === 'string' && String(obs.tls[key]).trim()))
-      checks.push(check('tls.web_probe', 'tls', '浏览器 TLS 指纹观察', hasTLS ? 'pass' : 'unknown', hasTLS ? '已取得本次浏览器连接的 TLS 版本或 JA3。' : 'Probe 未返回 TLS 版本或 JA3；HTTP 连接及前置代理终止 TLS 都可能导致无法观察。', 10, hasTLS, probe, obs.tls || {}))
+      checks.push(check('tls.web_probe', 'tls', 'Наблюдение TLS-отпечатка браузера', hasTLS ? 'pass' : 'unknown', hasTLS ? 'Получены версия TLS или JA3 для этого соединения браузера.' : 'Probe не вернул версию TLS или JA3. Наблюдение может быть невозможно, если используется HTTP или TLS завершается на промежуточном прокси.', 10, hasTLS, probe, obs.tls || {}))
     } catch (err) {
-      checks.push(unknown('route.web_probe', 'proxy', '网页观察到的公网出口', '自建 Probe 不可用：' + errorText(err), 20, probe))
-      checks.push(unknown('tls.web_probe', 'tls', '浏览器 TLS 指纹观察', '没有可用 Probe，无法观察 TLS 指纹。', 10, probe))
+      checks.push(unknown('route.web_probe', 'proxy', 'Публичный IP, наблюдаемый веб-страницей', 'Собственный Probe недоступен: ' + errorText(err), 20, probe))
+      checks.push(unknown('tls.web_probe', 'tls', 'Наблюдение TLS-отпечатка браузера', 'Нет доступного Probe, поэтому TLS-отпечаток не наблюдается.', 10, probe))
     }
   } else {
-    onProgress('未配置 Probe，DNS、WebSocket 和 TLS 观察将标记为无法判断。')
-    checks.push(unknown('route.web_probe', 'proxy', '网页观察到的公网出口', '未填写 Probe 地址；如需有限公网 IP 查询，可选择公开回退服务。', 20, 'browser'))
-    checks.push(unknown('tls.web_probe', 'tls', '浏览器 TLS 指纹观察', '未填写 Probe 地址，无法观察 TLS 指纹。', 10, 'browser'))
+    onProgress('Probe не настроен. Проверки DNS, WebSocket и TLS будут отмечены как неопределённые.')
+    checks.push(unknown('route.web_probe', 'proxy', 'Публичный IP, наблюдаемый веб-страницей', 'Адрес Probe не указан. Для ограниченной проверки публичного IP можно включить резервные публичные сервисы.', 20, 'browser'))
+    checks.push(unknown('tls.web_probe', 'tls', 'Наблюдение TLS-отпечатка браузера', 'Адрес Probe не указан, поэтому TLS-отпечаток проверить нельзя.', 10, 'browser'))
   }
 
   if (!routes.some(route => route.public_ip) && opts.public_fallback) {
     try {
       const { route, failures } = await publicFallback(timeoutMs, onProgress)
       routes.push(route)
-      checks.push(check('route.public_fallback', 'proxy', '公开服务看到的公网出口', route.public_ip ? 'pass' : 'unknown', route.public_ip ? '已通过 ' + route.source + ' 观察到公网出口。该服务不提供地区或账号状态。' + (failures.length ? ' 前序服务未成功：' + failures.join('；') : '') : '公开服务未返回公网出口。', 10, Boolean(route.public_ip), route.source || 'public', { route, failures }))
+      checks.push(check('route.public_fallback', 'proxy', 'Публичный IP по данным общедоступного сервиса', route.public_ip ? 'pass' : 'unknown', route.public_ip ? 'Успешно через ' + route.source + ' зафиксирован внешний IP. Этот сервис не определяет регион или состояние учётной записи.' + (failures.length ? ' Предыдущие сервисы завершились неудачно: ' + failures.join('; ') : '') : 'Публичный сервис не вернул внешний IP.', 10, Boolean(route.public_ip), route.source || 'public', { route, failures }))
     } catch (err) {
-      checks.push(unknown('route.public_fallback', 'proxy', '公开服务看到的公网出口', '公开回退服务不可用：' + errorText(err), 10, 'public fallback'))
+      checks.push(unknown('route.public_fallback', 'proxy', 'Публичный IP по данным общедоступного сервиса', 'Резервный публичный сервис недоступен: ' + errorText(err), 10, 'public fallback'))
     }
   }
 
@@ -52,7 +52,7 @@ export async function scanEnvironment(opts: ScanOptions, onProgress: (message: s
   checks.push(ipTypeCheck(route))
 
   if (probe && session) {
-    onProgress('正在检查 Probe 的 WebSocket 和 DNS 观察。')
+    onProgress('Проверка WebSocket и DNS через Probe.')
     const probeRoute = routes.find(r => r.name === 'browser-probe')
     const ws = await websocketCheck(probe, session.token, probeRoute?.public_ip, timeoutMs)
     checks.push(ws.check)
@@ -62,23 +62,23 @@ export async function scanEnvironment(opts: ScanOptions, onProgress: (message: s
     }
     checks.push(await dnsCheck(probe, session, timeoutMs))
   } else {
-    checks.push(unknown('websocket.web_probe', 'websocket', 'WebSocket 出口观察', '未填写 Probe 地址，无法比较 WebSocket 出口。', 10, 'browser'))
-    checks.push(unknown('dns.web_probe', 'dns', 'DNS 解析出口观察', '未填写 Probe 地址，无法观察 DNS 解析器出口。', 10, 'browser'))
+    checks.push(unknown('websocket.web_probe', 'websocket', 'Внешний IP по WebSocket', 'Адрес Probe не указан, сравнить внешний IP для WebSocket нельзя.', 10, 'browser'))
+    checks.push(unknown('dns.web_probe', 'dns', 'Наблюдение DNS-маршрута', 'Адрес Probe не указан, поэтому внешний адрес DNS-резолвера не наблюдается.', 10, 'browser'))
     if (opts.public_fallback) {
-      onProgress('正在测试到 Postman 公共服务的 WebSocket 握手。')
+      onProgress('Проверка WebSocket-рукопожатия с публичным сервисом Postman.')
       checks.push(await publicWebSocketCheck(timeoutMs))
     }
   }
 
-  onProgress('正在发起 Claude 官方服务的浏览器基础请求。')
+  onProgress('Отправка базового браузерного запроса к официальному сервису Claude.')
   checks.push(await anthropicCheck(timeoutMs))
-  checks.push(unknown('local.proxy.web_limit', 'proxy', '系统代理/PAC 读取', '在本机网页或桌面版查看系统代理。', 5, 'browser limitation'))
-  checks.push(unknown('local.ca.web_limit', 'tls', '系统证书库读取', '在本机网页或桌面版查看证书配置。', 5, 'browser limitation'))
-  checks.push(unknown('local.claude.web_limit', 'system', 'Claude Code 安装状态', '在本机网页或桌面版检查安装和登录状态。', 5, 'browser limitation'))
+  checks.push(unknown('local.proxy.web_limit', 'proxy', 'Чтение системного прокси / PAC', 'Проверьте системный прокси в локальной веб- или настольной версии.', 5, 'browser limitation'))
+  checks.push(unknown('local.ca.web_limit', 'tls', 'Чтение системного хранилища сертификатов', 'Проверьте настройки сертификатов в локальной веб- или настольной версии.', 5, 'browser limitation'))
+  checks.push(unknown('local.claude.web_limit', 'system', 'Состояние установки Claude Code', 'Проверьте установку и состояние входа в локальной веб- или настольной версии.', 5, 'browser limitation'))
 
-  const limitations = ['系统代理、系统证书和 CLI 登录状态可在本机版查看。']
+  const limitations = ['Системный прокси, системные сертификаты и состояние входа в CLI можно проверить в локальной версии.']
   const recommendations = checks.some(item => item.status === 'fail' || item.status === 'warn')
-    ? ['展开对应检查项，查看失败目标和响应。'] : []
+    ? ['Разверните соответствующую проверку, чтобы увидеть проблемную цель и ответ.'] : []
 
   return {
     schema_version: '2.0.0',
@@ -92,7 +92,7 @@ export async function scanEnvironment(opts: ScanOptions, onProgress: (message: s
     coverage: calculateCoverage(checks),
     evidence,
     recommendations,
-    privacy_redactions: ['API Key、代理密码、本机文件不会被网页读取或写入报告。'],
+    privacy_redactions: ['API Key、Пароли прокси и локальные файлы не считываются веб-страницей и не включаются в отчёт.'],
     metadata: { mode: 'standalone-web', limitations }
   }
 }
@@ -107,15 +107,15 @@ async function publicWebSocketCheck(timeoutMs: number): Promise<Check> {
       if (done) return
       done = true
       window.clearTimeout(timer)
-      try { ws?.close() } catch { /* 已关闭 */ }
-      resolve(check('websocket.public', 'websocket', '公共 WebSocket 握手', ok ? 'pass' : 'warn', detail, 5, true, host, {}, Date.now() - started))
+      try { ws?.close() } catch { /* Закрыто */ }
+      resolve(check('websocket.public', 'websocket', 'Публичное WebSocket-рукопожатие', ok ? 'pass' : 'warn', detail, 5, true, host, {}, Date.now() - started))
     }
-    const timer = window.setTimeout(() => finish(false, '公共服务连接超时。'), timeoutMs)
+    const timer = window.setTimeout(() => finish(false, 'Истекло время ожидания подключения к публичному сервису.'), timeoutMs)
     try {
       ws = new WebSocket('wss://' + host + '/raw')
-      ws.onopen = () => finish(true, '已与 Postman 公共服务建立 WebSocket 连接。')
-      ws.onerror = () => finish(false, '未能连接 Postman 公共服务。')
-    } catch { finish(false, '无法创建公共 WebSocket 连接。') }
+      ws.onopen = () => finish(true, 'WebSocket-соединение с публичным сервисом Postman установлено.')
+      ws.onerror = () => finish(false, 'Не удалось подключиться к публичному сервису Postman.')
+    } catch { finish(false, 'Не удалось создать публичное WebSocket-соединение.') }
   })
 }
 
@@ -144,14 +144,14 @@ function collectPlatform(): Record<string, unknown> {
 }
 
 function browserProfileCheck(platform: Record<string, unknown>): Check {
-  return check('browser.settings', 'system', '浏览器设置', 'pass', '已读取浏览器配置的语言和时区。', 0, true, 'browser Intl/Navigator', { locale: platform.locale, timezone: platform.timezone })
+  return check('browser.settings', 'system', 'Настройки браузера', 'pass', 'Считаны язык и часовой пояс, настроенные в браузере.', 0, true, 'browser Intl/Navigator', { locale: platform.locale, timezone: platform.timezone })
 }
 
 async function createSession(probe: string): Promise<ProbeSession> {
   const r = await fetch(probe + '/v1/session', { method: 'POST', cache: 'no-store' })
   if (!r.ok) throw new Error('HTTP ' + r.status)
   const j = await r.json()
-  if (!j.token) throw new Error('Probe 未返回 token')
+  if (!j.token) throw new Error('Probe Токен не получен')
   return j
 }
 
@@ -173,20 +173,20 @@ async function publicFallback(timeoutMs: number, onProgress: (message: string) =
   ]
   const failures: string[] = []
   for (const service of services) {
-    onProgress('正在查询公开出口：' + service.name + (failures.length ? '；前面失败：' + failures.join('、') : ''))
+    onProgress('Проверка публичного внешнего IP: ' + service.name + (failures.length ? '；Предыдущая ошибка: ' + failures.join('、') : ''))
     const controller = new AbortController()
     const timer = window.setTimeout(() => controller.abort(), timeoutMs)
     try {
       const response = await fetch(service.url, { cache: 'no-store', signal: controller.signal })
       if (!response.ok) throw new Error('HTTP ' + response.status)
       const ip = String(service.json ? (await response.json()).ip || '' : await response.text()).trim()
-      if (!isIPAddress(ip) || !isPublicAddress(ip)) throw new Error('未返回有效的公网 IP')
+      if (!isIPAddress(ip) || !isPublicAddress(ip)) throw new Error('Не получен действительный публичный IP')
       return { route: { name: 'public-fallback', public_ip: ip, source: service.name, websocket: 'unknown' }, failures }
     } catch (err) {
-      failures.push(service.name + '：' + (err instanceof Error && err.name === 'AbortError' ? '超时' : errorText(err)))
+      failures.push(service.name + '：' + (err instanceof Error && err.name === 'AbortError' ? 'Тайм-аут' : errorText(err)))
     } finally { window.clearTimeout(timer) }
   }
-  throw new Error(failures.join('；'))
+  throw new Error(failures.join('; '))
 }
 
 function isIPAddress(ip: string): boolean {
@@ -218,12 +218,12 @@ async function websocketCheck(probe: string, token: string, httpIP: string | und
   const started = Date.now()
   try {
     const url = probe.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:') + '/v1/ws?session=' + encodeURIComponent(token)
-    const data = await withTimeout(openWS(url), timeoutMs, 'WebSocket 超时') as Record<string, unknown>
+    const data = await withTimeout(openWS(url), timeoutMs, 'WebSocket Тайм-аут') as Record<string, unknown>
     const ip = String(data.ip || '')
     const same = Boolean(ip && httpIP && ip === httpIP)
-    return { ip, check: check('websocket.web_probe', 'websocket', 'WebSocket 出口观察', ip ? (!httpIP ? 'unknown' : same ? 'pass' : 'warn') : 'unknown', ip ? (same ? 'WebSocket 与 HTTP 出口一致。' : 'WebSocket 与 HTTP 出口不一致或无法比较。') : 'WebSocket 没有返回出口。', 10, Boolean(ip), probe, { websocket_ip: ip, http_ip: httpIP || '', same_exit: same }, Date.now() - started) }
+    return { ip, check: check('websocket.web_probe', 'websocket', 'Внешний IP по WebSocket', ip ? (!httpIP ? 'unknown' : same ? 'pass' : 'warn') : 'unknown', ip ? (same ? 'Совпадает с внешним IP HTTP.' : 'Не совпадает с внешним IP HTTP или сравнение невозможно.') : 'Внешний IP не получен.', 10, Boolean(ip), probe, { websocket_ip: ip, http_ip: httpIP || '', same_exit: same }, Date.now() - started) }
   } catch (err) {
-    return { check: unknown('websocket.web_probe', 'websocket', 'WebSocket 出口观察', 'WebSocket 连接失败：' + errorText(err), 10, probe) }
+    return { check: unknown('websocket.web_probe', 'websocket', 'Внешний IP по WebSocket', 'Ошибка WebSocket-подключения: ' + errorText(err), 10, probe) }
   }
 }
 
@@ -239,7 +239,7 @@ function openWS(url: string): Promise<unknown> {
 
 async function dnsCheck(probe: string, session: ProbeSession, timeoutMs: number): Promise<Check> {
   const dnsName = String(session.dns_name || '').trim().replace(/\.$/, '')
-  if (!dnsName || dnsName.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(dnsName)) return unknown('dns.web_probe', 'dns', 'DNS 解析出口观察', 'Probe 未返回有效的一次性 DNS 名称，无法观察 DNS 解析器。', 10, probe)
+  if (!dnsName || dnsName.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(dnsName)) return unknown('dns.web_probe', 'dns', 'Наблюдение DNS-маршрута', 'Probe не вернул действительное одноразовое DNS-имя; наблюдать DNS-резолвер невозможно.', 10, probe)
   try {
     triggerDNS(dnsName)
     const deadline = Date.now() + timeoutMs
@@ -248,14 +248,14 @@ async function dnsCheck(probe: string, session: ProbeSession, timeoutMs: number)
       await sleep(Math.min(400, Math.max(0, deadline - Date.now())))
       const remaining = deadline - Date.now()
       if (remaining <= 0) break
-      const r = await withTimeout(fetch(probe + '/v1/session/' + encodeURIComponent(session.token) + '/dns', { cache: 'no-store' }), remaining, 'DNS 观察超时')
+      const r = await withTimeout(fetch(probe + '/v1/session/' + encodeURIComponent(session.token) + '/dns', { cache: 'no-store' }), remaining, 'Тайм-аут наблюдения DNS')
       if (!r.ok) throw new Error('HTTP ' + r.status)
-      last = await withTimeout(r.json(), Math.max(1, deadline - Date.now()), 'DNS 观察超时') as DNSObserve
-      if (last.observed && last.resolver_ip) return check('dns.web_probe', 'dns', 'DNS 解析出口观察', 'pass', '权威 DNS 看到解析器出口：' + last.resolver_ip + ' ' + (last.country_code || ''), 10, true, probe, last as Record<string, unknown>)
+      last = await withTimeout(r.json(), Math.max(1, deadline - Date.now()), 'Тайм-аут наблюдения DNS') as DNSObserve
+      if (last.observed && last.resolver_ip) return check('dns.web_probe', 'dns', 'Наблюдение DNS-маршрута', 'pass', 'Авторитетный DNS видит внешний адрес резолвера: ' + last.resolver_ip + ' ' + (last.country_code || ''), 10, true, probe, last as Record<string, unknown>)
     }
-    return unknown('dns.web_probe', 'dns', 'DNS 解析出口观察', '等待期间未观察到解析记录；请检查 Probe 域名和权威 DNS 配置。', 10, probe)
+    return unknown('dns.web_probe', 'dns', 'Наблюдение DNS-маршрута', 'За время ожидания DNS-записи не обнаружены. Проверьте домен Probe и настройки авторитетного DNS.', 10, probe)
   } catch (err) {
-    return unknown('dns.web_probe', 'dns', 'DNS 解析出口观察', 'DNS 观察失败：' + errorText(err), 10, probe)
+    return unknown('dns.web_probe', 'dns', 'Наблюдение DNS-маршрута', 'Ошибка наблюдения DNS: ' + errorText(err), 10, probe)
   }
 }
 
@@ -273,26 +273,26 @@ function triggerDNS(name: string) {
 async function anthropicCheck(timeoutMs: number): Promise<Check> {
   const started = Date.now()
   try {
-    const r = await withTimeout(fetch('https://api.anthropic.com/', { mode: 'no-cors', cache: 'no-store' }), timeoutMs, 'Claude 官方服务请求超时')
-    return check('anthropic.web_access', 'network', 'Claude 官方服务基础连通性', 'unknown', '浏览器收到跨域响应，HTTP 状态未公开。', 25, true, 'api.anthropic.com no-cors', { response_type: r.type }, Date.now() - started)
+    const r = await withTimeout(fetch('https://api.anthropic.com/', { mode: 'no-cors', cache: 'no-store' }), timeoutMs, 'Тайм-аут запроса к официальному сервису Claude')
+    return check('anthropic.web_access', 'network', 'Базовая доступность официального сервиса Claude', 'unknown', 'Браузер получил междоменный ответ, но HTTP-статус недоступен.', 25, true, 'api.anthropic.com no-cors', { response_type: r.type }, Date.now() - started)
   } catch (err) {
-    return check('anthropic.web_access', 'network', 'Claude 官方服务基础连通性', 'fail', '浏览器无法完成到 api.anthropic.com 的基础请求：' + errorText(err), 25, true, 'api.anthropic.com no-cors', { error: errorText(err) }, Date.now() - started)
+    return check('anthropic.web_access', 'network', 'Базовая доступность официального сервиса Claude', 'fail', 'Браузеру не удалось выполнить базовый запрос к api.anthropic.com ' + errorText(err), 25, true, 'api.anthropic.com no-cors', { error: errorText(err) }, Date.now() - started)
   }
 }
 
 function ipTypeCheck(route?: Route): Check {
-  if (!route?.public_ip) return unknown('egress.ip_type', 'proxy', '当前出口 IP 类型', '没有测到公网出口，无法判断 IP 类型。', 15, 'browser')
+  if (!route?.public_ip) return unknown('egress.ip_type', 'proxy', 'Тип текущего внешнего IP', 'Публичный внешний IP не определён, поэтому его тип установить нельзя.', 15, 'browser')
   const cls = classifyIP([route.organization, route.asn].join(' '))
-  return check('egress.ip_type', 'proxy', '出口运营商类型线索', 'unknown', '已记录出口归属信息，地址分配类型未知。', 15, true, route.source || 'browser', { route, classification: cls })
+  return check('egress.ip_type', 'proxy', 'Признаки типа сети оператора', 'unknown', 'Сведения о принадлежности внешнего IP записаны, тип выделения адреса неизвестен.', 15, true, route.source || 'browser', { route, classification: cls })
 }
 
 function classifyIP(s: string): { category: string; reason: string } {
   const t = s.toLowerCase()
   const bad = ['amazon','aws','google cloud','microsoft','azure','digitalocean','linode','akamai','ovh','hetzner','vultr','oracle cloud','cloudflare','datacenter','data center','hosting','colo','vpn','proxy','tor','leaseweb','contabo']
-  if (bad.some(x => t.includes(x))) return { category: 'provider_name_hosting_indicator', reason: '名称包含托管服务相关关键词，类型待确认' }
+  if (bad.some(x => t.includes(x))) return { category: 'provider_name_hosting_indicator', reason: 'В названии есть ключевые слова, связанные с хостингом; тип требует проверки.' }
   const good = ['comcast','charter','spectrum','verizon','at&t','cox','frontier','centurylink','bt broadband','deutsche telekom','orange','telefonica','vodafone','telstra','bell canada','rogers','xfinity','residential','broadband','cable','fiber']
-  if (good.some(x => t.includes(x))) return { category: 'provider_name_isp_indicator', reason: '名称包含运营商相关关键词，类型待确认' }
-  return { category: 'unknown', reason: '没有足够信息确定 IP 类型' }
+  if (good.some(x => t.includes(x))) return { category: 'provider_name_isp_indicator', reason: 'В названии есть ключевые слова, связанные с оператором связи; тип требует проверки.' }
+  return { category: 'unknown', reason: 'Недостаточно данных, чтобы определить тип IP.' }
 }
 
 function calculateCoverage(checks: Check[]) {
@@ -312,6 +312,6 @@ function errorText(e: unknown) { return e instanceof Error ? e.message : String(
 function asn(v: unknown) { return v ? (String(v).startsWith('AS') ? String(v) : 'AS' + String(v)) : '' }
 function offset() { const m = -new Date().getTimezoneOffset(); const s = m >= 0 ? '+' : '-'; const a = Math.abs(m); return s + String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0') }
 function clamp(v: number) { return Math.max(0, Math.min(100, Math.round(v))) }
-function browserOS() { const u = navigator.userAgent; if (/Windows/i.test(u)) return 'Windows 浏览器'; if (/Mac/i.test(u)) return 'macOS 浏览器'; if (/Linux/i.test(u)) return 'Linux 浏览器'; if (/Android/i.test(u)) return 'Android 浏览器'; if (/iPhone|iPad/i.test(u)) return 'iOS 浏览器'; return '未知浏览器平台' }
+function browserOS() { const u = navigator.userAgent; if (/Windows/i.test(u)) return 'Браузер Windows'; if (/Mac/i.test(u)) return 'Браузер macOS'; if (/Linux/i.test(u)) return 'Браузер Linux'; if (/Android/i.test(u)) return 'Браузер Android'; if (/iPhone|iPad/i.test(u)) return 'Браузер iOS'; return 'Неизвестная платформа браузера' }
 function browserArch() { const u = navigator.userAgent.toLowerCase(); if (u.includes('arm64') || u.includes('aarch64')) return 'arm64'; if (u.includes('win64') || u.includes('x86_64') || u.includes('wow64')) return 'amd64'; return 'browser-managed' }
 function browserName() { const u = navigator.userAgent; if (/Edg\//.test(u)) return 'Edge'; if (/Chrome\//.test(u)) return 'Chrome/Chromium'; if (/Firefox\//.test(u)) return 'Firefox'; if (/Safari\//.test(u)) return 'Safari'; return 'Unknown' }

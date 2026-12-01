@@ -25,7 +25,7 @@ func main() {
 		if recovered := recover(); recovered != nil {
 			message := fmt.Sprintf("panic: %v\n\n%s", recovered, debug.Stack())
 			path := writeStartupError(message)
-			showFatalError("Claude Environment Check", fmt.Sprintf("应用启动失败。\n日志：%s\n\n%v", path, recovered))
+			showFatalError("Проверка среды Claude", fmt.Sprintf("Не удалось запустить приложение.\nЖурнал: %s\n\n%v", path, recovered))
 		}
 	}()
 	appendStartupLog("process-start")
@@ -37,7 +37,7 @@ func main() {
 	_ = os.MkdirAll(webviewData, 0700)
 	app := NewApp()
 	err = wails.Run(&options.App{
-		Title:            "Claude Environment Check",
+		Title:            "Проверка среды Claude",
 		Width:            1240,
 		Height:           820,
 		MinWidth:         940,
@@ -55,7 +55,7 @@ func main() {
 	})
 	if err != nil {
 		path := writeStartupError(err.Error())
-		showFatalError("Claude Environment Check", fmt.Sprintf("应用无法启动。\n日志：%s\n\n%s", path, err.Error()))
+		showFatalError("Проверка среды Claude", fmt.Sprintf("Приложение не удалось запустить.\nЖурнал: %s\n\n%s", path, err.Error()))
 	}
 }
 

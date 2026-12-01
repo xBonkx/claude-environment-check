@@ -40,8 +40,8 @@ type localUI struct {
 
 func serveUI(args []string) {
 	fs := flag.NewFlagSet("serve-ui", flag.ExitOnError)
-	addr := fs.String("listen", "127.0.0.1:0", "本机回环地址；默认随机端口")
-	noOpen := fs.Bool("no-open", false, "不自动打开浏览器")
+	addr := fs.String("listen", "127.0.0.1:0", "локальный loopback-адрес; по умолчанию случайный порт")
+	noOpen := fs.Bool("no-open", false, "не открывать браузер автоматически")
 	_ = fs.Parse(args)
 	if err := validateLoopbackListen(*addr); err != nil {
 		fatal(err)
@@ -57,8 +57,8 @@ func serveUI(args []string) {
 		fatal(err)
 	}
 	url := "http://" + host
-	fmt.Println("本机检测网页：", url)
-	fmt.Println("此窗口运行期间网页可用。关闭此窗口即可停止本机服务。")
+	fmt.Println("Локальная страница диагностики: ", url)
+	fmt.Println("Страница доступна, пока открыто это окно. Закройте окно, чтобы остановить локальный сервис.")
 	if !*noOpen {
 		openBrowser(url)
 	}
@@ -69,12 +69,12 @@ func serveUI(args []string) {
 func validateLoopbackListen(address string) error {
 	host, port, err := net.SplitHostPort(address)
 	if err != nil {
-		return errors.New("监听地址格式应为 127.0.0.1:端口")
+		return errors.New("Адрес прослушивания должен иметь формат 127.0.0.1:порт")
 	}
 	ip := net.ParseIP(host)
 	n, portErr := strconv.Atoi(port)
 	if ip == nil || !ip.IsLoopback() || portErr != nil || n < 0 || n > 65535 {
-		return errors.New("本机网页只允许使用数字回环地址及有效端口")
+		return errors.New("Локальная веб-страница поддерживает только числовой loopback-адрес и допустимый порт")
 	}
 	return nil
 }
@@ -99,23 +99,23 @@ func (ui *localUI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	remoteHost, _, err := net.SplitHostPort(r.RemoteAddr)
 	remoteIP := net.ParseIP(remoteHost)
 	if err != nil || remoteIP == nil || !remoteIP.IsLoopback() || r.Host != ui.host {
-		http.Error(w, "不允许的本机来源", http.StatusForbidden)
+		http.Error(w, "Локальный источник не разрешён", http.StatusForbidden)
 		return
 	}
 	if r.Method == http.MethodGet && r.URL.Path == "/" {
 		if origin := r.Header.Get("Origin"); origin != "" && origin != "http://"+ui.host {
-			http.Error(w, "不允许的来源", http.StatusForbidden)
+			http.Error(w, "Источник не разрешён", http.StatusForbidden)
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		assets, err := webassets.Files()
 		if err != nil {
-			http.Error(w, "页面加载失败", http.StatusInternalServerError)
+			http.Error(w, "Не удалось загрузить страницу", http.StatusInternalServerError)
 			return
 		}
 		page, err := fs.ReadFile(assets, "index.html")
 		if err != nil || !strings.Contains(string(page), "</head>") {
-			http.Error(w, "页面加载失败", http.StatusInternalServerError)
+			http.Error(w, "Не удалось загрузить страницу", http.StatusInternalServerError)
 			return
 		}
 		// token is generated from base64url bytes; inject it only into a same-origin page.
@@ -126,7 +126,7 @@ func (ui *localUI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/assets/") {
 		assets, err := webassets.Files()
 		if err != nil {
-			http.Error(w, "资源加载失败", http.StatusInternalServerError)
+			http.Error(w, "Не удалось загрузить ресурс", http.StatusInternalServerError)
 			return
 		}
 		http.FileServer(http.FS(assets)).ServeHTTP(w, r)
@@ -137,7 +137,7 @@ func (ui *localUI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Header.Get("Origin") != "http://"+ui.host || subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Local-Scan-Token")), []byte(ui.token)) != 1 || !strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "application/json") {
-		http.Error(w, "本次检测未授权", http.StatusForbidden)
+		http.Error(w, "Для этой проверки нет разрешения", http.StatusForbidden)
 		return
 	}
 	if r.URL.Path == "/api/browser-tls/start" {
@@ -159,20 +159,20 @@ func (ui *localUI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(&opts) != nil || decoder.Decode(&struct{}{}) != io.EOF || opts.TimeoutSeconds < 1 || opts.TimeoutSeconds > 15 || (opts.Profile != "all" && opts.Profile != "direct" && opts.Profile != "system-proxy") {
-		http.Error(w, "检测选项无效", http.StatusBadRequest)
+		http.Error(w, "Недопустимые параметры проверки", http.StatusBadRequest)
 		return
 	}
 	if opts.ProbeURL != "" {
 		u, err := url.Parse(opts.ProbeURL)
 		if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-			http.Error(w, "Probe 地址必须是无凭据的 HTTP(S) 地址", http.StatusBadRequest)
+			http.Error(w, "Адрес Probe должен быть HTTP(S)-адресом без учётных данных", http.StatusBadRequest)
 			return
 		}
 	}
 	select {
 	case ui.busy <- struct{}{}:
 	default:
-		http.Error(w, "已有检测正在运行", http.StatusConflict)
+		http.Error(w, "Проверка уже выполняется", http.StatusConflict)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), time.Duration(opts.TimeoutSeconds*4+20)*time.Second)
@@ -196,13 +196,13 @@ func (ui *localUI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	select {
 	case out := <-finished:
 		if out.err != nil {
-			http.Error(w, "报告生成失败", http.StatusInternalServerError)
+			http.Error(w, "Не удалось сформировать отчёт", http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_, _ = w.Write(out.data)
 	case <-ctx.Done():
-		http.Error(w, "本次检测已超时或取消", http.StatusGatewayTimeout)
+		http.Error(w, "Время ожидания проверки истекло или она отменена", http.StatusGatewayTimeout)
 	}
 }
 
@@ -212,13 +212,13 @@ func (ui *localUI) startBrowserTLS(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if dec.Decode(&body) != nil || dec.Decode(&struct{}{}) != io.EOF {
-		http.Error(w, "请求无效", http.StatusBadRequest)
+		http.Error(w, "Недопустимый запрос", http.StatusBadRequest)
 		return
 	}
 	ui.tlsMu.Lock()
 	if ui.tlsCapture != nil {
 		ui.tlsMu.Unlock()
-		http.Error(w, "本机 TLS 检测正在运行", http.StatusConflict)
+		http.Error(w, "Локальная проверка TLS уже выполняется", http.StatusConflict)
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 9*time.Second)
@@ -226,7 +226,7 @@ func (ui *localUI) startBrowserTLS(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		cancel()
 		ui.tlsMu.Unlock()
-		http.Error(w, "无法启动本机 TLS 检测", http.StatusInternalServerError)
+		http.Error(w, "Не удалось запустить локальную проверку TLS", http.StatusInternalServerError)
 		return
 	}
 	ui.tlsCapture, ui.tlsCancel = capture, cancel
@@ -250,14 +250,14 @@ func (ui *localUI) resultBrowserTLS(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if dec.Decode(&body) != nil || dec.Decode(&struct{}{}) != io.EOF {
-		http.Error(w, "请求无效", http.StatusBadRequest)
+		http.Error(w, "Недопустимый запрос", http.StatusBadRequest)
 		return
 	}
 	ui.tlsMu.Lock()
 	capture, cancel := ui.tlsCapture, ui.tlsCancel
 	ui.tlsMu.Unlock()
 	if capture == nil {
-		http.Error(w, "本机 TLS 检测未启动或已超时", http.StatusNotFound)
+		http.Error(w, "Локальная проверка TLS не запущена или время ожидания истекло", http.StatusNotFound)
 		return
 	}
 	type captureResult struct {
@@ -282,7 +282,7 @@ func (ui *localUI) resultBrowserTLS(w http.ResponseWriter, r *http.Request) {
 	}
 	ui.tlsMu.Unlock()
 	if out.err != nil {
-		http.Error(w, "未能观察浏览器到本机的 TLS 指纹", http.StatusGatewayTimeout)
+		http.Error(w, "Не удалось получить TLS-отпечаток соединения браузера с локальным компьютером", http.StatusGatewayTimeout)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")

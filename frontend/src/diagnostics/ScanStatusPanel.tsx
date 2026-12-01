@@ -9,10 +9,17 @@ type Props = {
   progress?: string
   onScan: () => void
   viewingSaved?: boolean
-  language?: 'zh' | 'en'
+  language?: 'zh' | 'en' | 'ru'
   mode: Mode
 }
 const labels = {
+  ru: {
+    title: 'Состояние проверки', idle: 'Готово к проверке', running: 'Выполняется проверка', complete: 'Проверка завершена', failed: 'Ошибка проверки', saved: 'Открыт сохранённый отчёт',
+    start: 'Начать проверку', startLocal: 'Проверить этот компьютер', again: 'Проверить ещё раз', retry: 'Повторить',
+    desktop: 'Приложение', local: 'Локальная веб-страница', browser: 'Браузер',
+    checks: 'проверок', time: 'Время', seconds: 'с', reportTime: 'Время отчёта', noTime: 'Не указано',
+    pass: 'Выполнено', warn: 'Внимание', fail: 'Ошибка', unknown: 'Нет данных',
+  },
   zh: {
     title: '检测状态', idle: '未开始', running: '检测中', complete: '检测完成', failed: '检测失败', saved: '已打开报告',
     start: '开始检测', startLocal: '开始本机检测', again: '重新检测', retry: '重试',
@@ -29,7 +36,7 @@ const labels = {
   },
 } as const
 
-export function ScanStatusPanel({report, running, error, progress, onScan, viewingSaved = false, language = 'zh', mode}: Props) {
+export function ScanStatusPanel({report, running, error, progress, onScan, viewingSaved = false, language = 'ru', mode}: Props) {
   const t = labels[language]
   const data = obj(report)
   const checks = Array.isArray(data.checks) ? data.checks : undefined

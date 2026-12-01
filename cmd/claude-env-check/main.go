@@ -35,16 +35,16 @@ func main() {
 
 func scan(args []string) {
 	fs := flag.NewFlagSet("scan", flag.ExitOnError)
-	profile := fs.String("profile", "all", "direct|system-proxy|all")
-	probe := fs.String("probe", "", "self-hosted probe base URL")
-	timeout := fs.Int("timeout", 8, "per-check timeout seconds")
-	jsonPath := fs.String("json", "", "write redacted JSON report")
-	authenticated := fs.Bool("authenticated", false, "use ANTHROPIC_API_KEY for an optional authentication check")
-	doctor := fs.Bool("doctor", false, "run claude doctor with explicit consent")
-	noFallback := fs.Bool("no-public-fallback", false, "disable public IP fallback services (network checks still run)")
+	profile := fs.String("profile", "all", "direct|system-proxy|all — сетевой профиль")
+	probe := fs.String("probe", "", "адрес собственного Probe-сервера")
+	timeout := fs.Int("timeout", 8, "тайм-аут одной проверки в секундах")
+	jsonPath := fs.String("json", "", "сохранить очищенный JSON-отчёт")
+	authenticated := fs.Bool("authenticated", false, "использовать ANTHROPIC_API_KEY для дополнительной проверки аутентификации")
+	doctor := fs.Bool("doctor", false, "запустить claude doctor с явного согласия пользователя")
+	noFallback := fs.Bool("no-public-fallback", false, "отключить резервные публичные сервисы определения IP (сетевые проверки продолжатся)")
 	_ = fs.Parse(args)
 	r := scanner.New().Scan(context.Background(), model.ScanOptions{Profile: *profile, ProbeURL: *probe, TimeoutSeconds: *timeout, PublicFallback: !*noFallback, Authenticated: *authenticated, RunDoctor: *doctor})
-	fmt.Printf("\nClaude Environment Check (非官方)\n有明确结果的检查权重: %d%%\n\n", r.Coverage)
+	fmt.Printf("\nПроверка среды Claude (неофициальная)\nВес проверок с полученным результатом: %d%%\n\n", r.Coverage)
 	for _, c := range r.Checks {
 		fmt.Printf("%-7s %-24s %s\n", c.Status, c.Title, c.Summary)
 	}
@@ -73,11 +73,11 @@ func openBrowser(u string) {
 	}
 	_ = c.Start()
 }
-func usage() { fmt.Fprintln(os.Stderr, "usage: claude-env-check <scan|serve-ui|version> [options]") }
+func usage() { fmt.Fprintln(os.Stderr, "Использование: claude-env-check <scan|serve-ui|version> [параметры]") }
 func fatal(err error) {
 	if err == http.ErrServerClosed {
 		return
 	}
-	fmt.Fprintln(os.Stderr, "error:", err)
+	fmt.Fprintln(os.Stderr, "ошибка:", err)
 	os.Exit(1)
 }

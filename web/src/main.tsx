@@ -19,16 +19,16 @@ async function observeLocalBrowserTLS(): Promise<Record<string, string>> {
   const request = (path: string) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Local-Scan-Token': localToken }, body: '{}' })
   try {
     const start = await request('/api/browser-tls/start')
-    if (!start.ok) throw new Error('无法启动本机 TLS 观察')
+    if (!start.ok) throw new Error('Не удалось запустить локальное наблюдение TLS')
     const { address } = await start.json() as { address: string }
-    if (!/^127\.0\.0\.1:(?:[1-9]\d{0,4})$/.test(address) || Number(address.split(':')[1]) > 65535) throw new Error('本机监听地址无效')
+    if (!/^127\.0\.0\.1:(?:[1-9]\d{0,4})$/.test(address) || Number(address.split(':')[1]) > 65535) throw new Error('Некорректный адрес локального прослушивания')
     // The one-shot listener deliberately does not complete TLS and installs no certificate.
     // The rejected fetch is expected after the browser has sent its ClientHello.
     void fetch('https://' + address + '/', { mode: 'no-cors', cache: 'no-store' }).catch(() => {})
     const response = await request('/api/browser-tls/result')
     if (!response.ok) throw new Error(await response.text())
     const result = await response.json() as { ja3?: string; ja3_hash?: string }
-    if (!result.ja3 || !result.ja3_hash) throw new Error('未取得完整指纹')
+    if (!result.ja3 || !result.ja3_hash) throw new Error('Не удалось получить полный отпечаток')
     return { status: 'pass', ja3: result.ja3, ja3_hash: result.ja3_hash }
   } catch (e) {
     return { status: 'unknown', reason: e instanceof Error ? e.message : String(e) }
@@ -54,16 +54,16 @@ function App() {
     setReport(null)
     setLoaded(null)
     setError('')
-    setProgress('正在准备检测。')
+    setProgress('Подготовка к проверке...')
     try {
       if (localMode) {
-        setProgress('正在检测本机设置和网络连接。')
+        setProgress('Проверка настроек компьютера и сетевого подключения...')
         const browserTLS = observeLocalBrowserTLS()
         const response = await fetch('/api/scan', {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Local-Scan-Token': localToken },
           body: JSON.stringify({ profile, authenticated, timeout_seconds: Math.min(15, Math.max(1, timeout)), public_fallback: fallback, probe_url: probe.trim() })
         })
-        if (!response.ok) throw new Error('本机扫描失败：' + await response.text())
+        if (!response.ok) throw new Error('Ошибка локального сканирования: ' + await response.text())
         const result = await response.json() as Report
         setReport({ ...result, routes: result.routes || [], checks: result.checks || [], evidence: result.evidence || [], recommendations: result.recommendations || [], metadata: { ...result.metadata, mode: 'local', browser_tls_local: await browserTLS } })
       } else {
@@ -77,39 +77,39 @@ function App() {
     }
   }
 
-  return <div className="app">
+  return <div className="app" lang="ru">
     <main>
       <ScanStatusPanel mode={localMode ? 'local' : 'browser'} report={loaded ?? report} viewingSaved={!!loaded} running={running} progress={progress} error={error} onScan={run} />
       <OfficialServiceStatus />
       <details className="panel config-panel">
-        <summary>检测设置</summary>
-        <fieldset className="settings" disabled={running} aria-label="检测设置">
-          {localMode && <label>网络路径
+        <summary>Настройки проверки</summary>
+        <fieldset className="settings" disabled={running} aria-label="Настройки проверки">
+          {localMode && <label>Сетевой маршрут
             <select value={profile} onChange={e => setProfile(e.target.value)}>
-              <option value="all">直连、环境代理及 Windows 系统代理</option>
-              <option value="direct">仅直连</option>
-              <option value="system-proxy">仅环境变量代理</option>
+              <option value="all">Прямое соединение, прокси из переменных окружения и системный прокси Windows</option>
+              <option value="direct">Только прямое соединение</option>
+              <option value="system-proxy">Только прокси из переменных окружения</option>
             </select>
           </label>}
-          <label>{localMode ? '自建 Probe 地址（可选）' : '公网 Probe 地址（可选）'}
+          <label>{localMode ? 'Адрес собственного Probe-сервера (необязательно)' : 'Публичный адрес Probe-сервера (необязательно)'}
             <input value={probe} onChange={e => setProbe(e.target.value)} placeholder="https://probe.example.com" />
           </label>
-          <label>单项超时（秒）
+          <label>Тайм-аут одной проверки (с)
             <input type="number" min={3} max={localMode ? 15 : 30} value={timeout} onChange={e => setTimeoutSeconds(Math.min(localMode ? 15 : 30, Math.max(3, Number(e.target.value) || 8)))} />
           </label>
           <label className="checkline">
             <input type="checkbox" checked={fallback} onChange={e => setFallback(e.target.checked)} />
-            {localMode ? '允许使用公共 IP 查询服务' : '允许公共 IP 查询与 Postman WebSocket 检测'}
+            {localMode ? 'Разрешить публичные сервисы определения IP' : 'Разрешить публичную проверку IP и WebSocket через Postman'}
           </label>
-          {localMode && <label className="checkline"><input type="checkbox" checked={authenticated} onChange={e => setAuthenticated(e.target.checked)} />使用本机环境密钥向 Claude API 验证身份</label>}
+          {localMode && <label className="checkline"><input type="checkbox" checked={authenticated} onChange={e => setAuthenticated(e.target.checked)} />Проверить доступ к API Claude с ключом из локального окружения</label>}
         </fieldset>
       </details>
       <DiagnosticWorkspace key={report?.generated_at || 'initial'} report={report} loaded={loaded} setLoaded={setLoaded} />
-      {!loaded && report && <details className="panel raw-panel"><summary>设备、网络和原始证据</summary><ReportView report={report} expert={expert} setExpert={setExpert} /></details>}
+      {!loaded && report && <details className="panel raw-panel"><summary>Устройство, сеть и исходные данные</summary><ReportView report={report} expert={expert} setExpert={setExpert} /></details>}
     </main>
-    <footer><span>Claude 环境检测</span><nav aria-label="相关链接">
-      <a href="https://code.claude.com/docs/" target="_blank" rel="noreferrer">官方文档</a>
-      <a href="https://github.com/TZZ520/claude-environment-check/releases" target="_blank" rel="noreferrer">下载本机版</a>
+    <footer><span>Claude Проверка среды</span><nav aria-label="Полезные ссылки">
+      <a href="https://code.claude.com/docs/" target="_blank" rel="noreferrer">Официальная документация</a>
+      <a href="https://github.com/TZZ520/claude-environment-check/releases" target="_blank" rel="noreferrer">Скачать локальную версию</a>
     </nav></footer>
   </div>
 }
@@ -121,27 +121,27 @@ function ReportView({ report, expert, setExpert }: { report: Report; expert: boo
   const browserTLS = report.metadata?.browser_tls_local as Record<string, string> | undefined
   return <>
     <section className="panel">
-      <h2>各路径出口</h2>
+      <h2>Внешний адрес на разных маршрутах</h2>
       {isLocal ? <div className="local-routes">{report.routes.map((r, i) => <div className="route-node" key={i}>
-        <b>{r.name === 'direct' ? '直连观测' : r.name === 'environment' ? '环境变量代理观测' : r.name === 'windows-system' ? 'Windows 系统代理观测' : r.name}</b>
-        <span>公网地址：{r.public_ip || '未确认'}；查询来源：{r.source || '未记录'}{(r as RouteWithProxy).egress_proxy ? '；出口查询所用代理：' + (r as RouteWithProxy).egress_proxy : ''}{(r as RouteWithProxy).proxy ? '；路径代理：' + (r as RouteWithProxy).proxy : ''}</span>
-        {(r.country || r.country_code || r.asn || r.organization) && <span>；地区/网络归属：{[r.country || r.country_code, r.asn, r.organization].filter(Boolean).join(' / ')}{(r as RouteWithProxy).geo_source ? '（来源：' + (r as RouteWithProxy).geo_source + '）' : ''}</span>}
-        {(r as RouteWithProxy).geo_error && <span>；地区查询未完成：{(r as RouteWithProxy).geo_error}</span>}
-        {(r as RouteWithProxy).error && <span>；说明：{(r as RouteWithProxy).error}</span>}
+        <b>{r.name === 'direct' ? 'Прямое соединение' : r.name === 'environment' ? 'Прокси из переменных окружения' : r.name === 'windows-system' ? 'Windows Системный прокси Windows' : r.name}</b>
+        <span>Публичный IP: {r.public_ip || 'Не подтверждён'}；Источник: {r.source || 'Не записан'}{(r as RouteWithProxy).egress_proxy ? '；Прокси для проверки внешнего IP: ' + (r as RouteWithProxy).egress_proxy : ''}{(r as RouteWithProxy).proxy ? '；Прокси маршрута: ' + (r as RouteWithProxy).proxy : ''}</span>
+        {(r.country || r.country_code || r.asn || r.organization) && <span>；Регион / сеть: {[r.country || r.country_code, r.asn, r.organization].filter(Boolean).join(' / ')}{(r as RouteWithProxy).geo_source ? '（Источник: ' + (r as RouteWithProxy).geo_source + '）' : ''}</span>}
+        {(r as RouteWithProxy).geo_error && <span>；Не удалось определить регион: {(r as RouteWithProxy).geo_error}</span>}
+        {(r as RouteWithProxy).error && <span>；Описание: {(r as RouteWithProxy).error}</span>}
       </div>)}</div> : <div className="route">
-        <RouteNode title="浏览器" text={String(report.platform.browser || report.platform.os || 'Browser')} />
-        <RouteNode title="浏览器出口观察" text={publicRoute?.public_ip ? publicRoute.public_ip + ' / ' + (publicRoute.source || '未知来源') : '未测到公网地址'} />
-        <RouteNode title="Claude 官方服务的浏览器请求" text={statusText(report.checks.find(c => c.id === 'anthropic.web_access')?.status || 'unknown')} />
+        <RouteNode title="Браузер" text={String(report.platform.browser || report.platform.os || 'Браузер')} />
+        <RouteNode title="Внешний адрес браузера" text={publicRoute?.public_ip ? publicRoute.public_ip + ' / ' + (publicRoute.source || 'Источник неизвестен') : 'Публичный IP не определён'} />
+        <RouteNode title="Claude Запрос браузера к официальному сервису" text={statusText(report.checks.find(c => c.id === 'anthropic.web_access')?.status || 'unknown')} />
       </div>}
     </section>
 
-    {isLocal && <section className="panel"><h2>本机读取到的设置</h2><p>系统：{String(report.platform.os || '未知')}；时区：{String(report.platform.timezone || '未知')}；语言：{String(report.platform.locale || '未知')}</p><p>Claude Code：{String(report.platform.claude_version || report.platform.claude_path || '未发现或未能读取')}；系统代理：{String(report.platform.system_proxy || '未读取到')}</p><p>本机 DNS：{Array.isArray(report.platform.dns_servers) && report.platform.dns_servers.length ? report.platform.dns_servers.join('、') : '未读取到'}</p></section>}
-    {isLocal && <section className="panel"><h2>本机回环 TLS 指纹</h2>{browserTLS?.status === 'pass' ? <><p>已观察到本页触发的回环端口 ClientHello，JA3 哈希：<code>{browserTLS.ja3_hash}</code></p><details><summary>查看 JA3 原始值</summary><pre>{browserTLS.ja3}</pre></details></> : <p>未能观察：{browserTLS?.reason || '浏览器没有返回可用的 ClientHello'}</p>}</section>}
+    {isLocal && <section className="panel"><h2>Настройки, считанные на этом компьютере</h2><p>Система: {String(report.platform.os || 'Неизвестно')}；Часовой пояс: {String(report.platform.timezone || 'Неизвестно')}；Язык: {String(report.platform.locale || 'Неизвестно')}</p><p>Claude Code：{String(report.platform.claude_version || report.platform.claude_path || 'Не найдено или не удалось прочитать')}；Системный прокси: {String(report.platform.system_proxy || 'Не удалось получить данные')}</p><p>Локальные DNS-серверы: {Array.isArray(report.platform.dns_servers) && report.platform.dns_servers.length ? report.platform.dns_servers.join('、') : 'Не удалось получить данные'}</p></section>}
+    {isLocal && <section className="panel"><h2>TLS-отпечаток локального соединения</h2>{browserTLS?.status === 'pass' ? <><p>Зафиксирован ClientHello, отправленный этой страницей на локальный порт. Хеш JA3: <code>{browserTLS.ja3_hash}</code></p><details><summary>Показать исходное значение JA3</summary><pre>{browserTLS.ja3}</pre></details></> : <p>Не удалось зафиксировать: {browserTLS?.reason || 'Браузер не вернул данные ClientHello'}</p>}</section>}
 
     <section className="panel">
       <div className="panel-head">
-        <h2>原始检查记录</h2>
-        <button onClick={() => setExpert(!expert)}>{expert ? '隐藏技术细节' : '显示技术细节'}</button>
+        <h2>Исходные записи проверок</h2>
+        <button onClick={() => setExpert(!expert)}>{expert ? 'Скрыть технические подробности' : 'Показать технические подробности'}</button>
       </div>
       {Object.entries(groups).map(([name, items]) => <div className="group" key={name}>
         <h3>{categoryName(name)}</h3>
@@ -150,7 +150,7 @@ function ReportView({ report, expert, setExpert }: { report: Report; expert: boo
     </section>
 
     {report.evidence.length > 0 && <section className="panel">
-      <h2>诊断依据</h2>
+      <h2>Основания диагностики</h2>
       {report.evidence.map((e, i) => <div className="evidence" key={i}><span>{e.message}</span><em>{e.confidence}</em></div>)}
     </section>}
 
@@ -162,18 +162,18 @@ function RouteNode({ title, text }: { title: string; text: string }) {
 }
 
 const localTitles: Record<string, string> = {
-  'system.readiness': '系统与 Claude Code 安装', 'network.config': '代理和证书环境配置', 'system.proxy': 'Windows 系统代理配置',
-  'egress.ip_type': '公网出口与运营商线索', 'anthropic.access': 'Claude 官方接口连接',
-  'tls.integrity': 'Claude 接口 TLS 证书', 'route.consistency': '不同路径的出口观察',
-  'dns.consistency': '系统 DNS 与公开解析结果', 'websocket.access': 'WebSocket 连接能力',
-  'anthropic.authenticated': 'API 身份验证', 'claude.auth_status': 'Claude 登录状态', 'claude.doctor': 'Claude 自带检查'
+  'system.readiness': 'Система и установка Claude Code', 'network.config': 'Настройки прокси и сертификатов', 'system.proxy': 'Windows Настройки системного прокси',
+  'egress.ip_type': 'Внешний IP и сведения об операторе', 'anthropic.access': 'Claude Подключение к официальному API',
+  'tls.integrity': 'Claude TLS-сертификат API', 'route.consistency': 'Внешние адреса на разных маршрутах',
+  'dns.consistency': 'Системный DNS и публичные DNS-результаты', 'websocket.access': 'WebSocket Возможность подключения',
+  'anthropic.authenticated': 'API Аутентификация', 'claude.auth_status': 'Claude Состояние входа', 'claude.doctor': 'Claude Встроенная проверка'
 }
 
 function CheckRow({ check, expert, local }: { check: Check; expert: boolean; local: boolean }) {
   const title = local ? (localTitles[check.id] || check.title) : check.title
   return <details className={'check ' + check.status} open={expert || check.status === 'fail'}>
     <summary><StatusBadge status={check.status} /><b>{title}</b>{check.duration_ms !== undefined && <small>{check.duration_ms} ms</small>}</summary>
-    <pre>{JSON.stringify({ id: check.id, 原始结果: check.summary, 来源: check.source, 证据: check.evidence }, null, 2)}</pre>
+    <pre>{JSON.stringify({ id: check.id, Исходный результат: check.summary, Источник: check.source, Данные: check.evidence }, null, 2)}</pre>
   </details>
 }
 
@@ -182,7 +182,7 @@ function StatusBadge({ status }: { status: Status }) {
 }
 
 function statusText(status: Status) {
-  return status === 'pass' ? '已观察' : status === 'warn' ? '需留意' : status === 'fail' ? '连接失败' : '无法判断'
+  return status === 'pass' ? 'Проверено' : status === 'warn' ? 'Внимание' : status === 'fail' ? 'Ошибка подключения' : 'Нет данных'
 }
 
 function groupChecks(checks: Check[]) {
@@ -192,7 +192,7 @@ function groupChecks(checks: Check[]) {
 }
 
 function categoryName(name: string) {
-  return ({ system: '电脑/浏览器地区环境', proxy: '公网出口和代理类型', dns: '网址解析', tls: '加密连接', websocket: '实时连接', network: 'Claude 官方服务' } as Record<string, string>)[name] || name
+  return ({ system: 'Региональные настройки компьютера / браузера', proxy: 'Внешний IP и тип прокси', dns: 'Разрешение доменных имён', tls: 'Защищённое соединение', websocket: 'Постоянное соединение', network: 'Claude Официальные сервисы' } as Record<string, string>)[name] || name
 }
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)

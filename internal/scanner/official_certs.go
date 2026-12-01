@@ -42,8 +42,8 @@ func enterpriseCertificateCheck(now time.Time) model.Check {
 		pair = "both_configured"
 	}
 	c := model.Check{
-		ID: "network.certificates", Category: "tls", Title: "企业 CA 与双向 TLS 配置",
-		Source: "process environment and local certificate metadata", Status: model.Pass, Observed: true,
+		ID: "network.certificates", Category: "tls", Title: "Корпоративные CA и настройка взаимной TLS-аутентификации",
+		Source: "Переменные окружения процесса и локальные метаданные сертификатов", Status: model.Pass, Observed: true,
 		Evidence: map[string]any{
 			"ca_state": ca.state, "ca_count": ca.count, "ca_expired": ca.expired, "ca_future": ca.future,
 			"client_cert_state": client.state, "client_cert_count": client.count,
@@ -54,17 +54,17 @@ func enterpriseCertificateCheck(now time.Time) model.Check {
 	switch {
 	case pair == "incomplete":
 		c.Status = model.Warn
-		c.Summary = "当前进程只配置了双向 TLS 客户端证书和私钥中的一项。请核对两个环境变量。"
+		c.Summary = "В текущем процессе настроен только один из двух параметров взаимной TLS-аутентификации: клиентский сертификат или закрытый ключ. Проверьте обе переменные окружения."
 	case ca.state == "unset" && pair == "not_configured":
-		c.Summary = "当前进程未设置额外 CA 或双向 TLS 客户端证书。这两项属于可选配置。"
+		c.Summary = "Для текущего процесса не настроены дополнительные CA или клиентский сертификат mTLS. Оба параметра являются необязательными."
 	case certificateIssue(ca.state) || certificateIssue(client.state) || keyState == "empty" || keyState == "missing":
 		c.Status = model.Warn
-		c.Summary = "本地证书配置存在异常。请按详情核对文件、PEM 格式和有效期。"
+		c.Summary = "В локальной конфигурации сертификатов обнаружена проблема. Проверьте файлы, формат PEM и сроки действия в подробностях."
 	case (ca.state != "unset" && ca.state != "valid") || (client.state != "unset" && client.state != "valid") || (keyState != "unset" && keyState != "present"):
 		c.Status = model.Unknown
-		c.Summary = "部分已配置文件超出本机安全读取范围或无法访问，证书状态待确认。"
+		c.Summary = "Некоторые настроенные файлы выходят за пределы безопасного локального чтения или недоступны; состояние сертификатов не подтверждено."
 	default:
-		c.Summary = "当前进程配置的 PEM 证书在有效期内。私钥仅检查文件元数据，证书与私钥是否匹配、Claude Code 是否已加载及握手结果仍待确认。"
+		c.Summary = "PEM-сертификаты, настроенные для текущего процесса, действительны. Для закрытого ключа проверяются только метаданные файла. Совпадение сертификата и ключа, загрузка сертификата Claude Code и результат рукопожатия не подтверждены."
 	}
 	return c
 }

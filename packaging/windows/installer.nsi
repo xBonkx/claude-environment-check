@@ -1,6 +1,6 @@
 Unicode true
 RequestExecutionLevel user
-Name "Claude Environment Check (Unofficial)"
+Name "Проверка среды Claude (неофициальная)"
 OutFile "..\..\build\bin\ClaudeEnvironmentCheck-Setup-unsigned.exe"
 InstallDir "$LOCALAPPDATA\Programs\ClaudeEnvironmentCheck"
 SetCompressor /SOLID lzma
@@ -10,25 +10,25 @@ Page instfiles
 UninstPage uninstConfirm
 UninstPage instfiles
 
-Section "Install"
+Section "Установка"
   SetOutPath "$INSTDIR"
   File "..\..\build\bin\ClaudeEnvironmentCheck.exe"
   File "..\..\build\bin\claude-env-check.exe"
   File "..\..\README.md"
   File "..\..\LICENSE"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateDirectory "$SMPROGRAMS\Claude Environment Check"
-  CreateShortcut "$SMPROGRAMS\Claude Environment Check\Claude Environment Check.lnk" "$INSTDIR\ClaudeEnvironmentCheck.exe"
-  CreateShortcut "$SMPROGRAMS\Claude Environment Check\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
+  CreateDirectory "$SMPROGRAMS\Проверка среды Claude"
+  CreateShortcut "$SMPROGRAMS\Проверка среды Claude\Проверка среды Claude.lnk" "$INSTDIR\ClaudeEnvironmentCheck.exe"
+  CreateShortcut "$SMPROGRAMS\Проверка среды Claude\Удаление.lnk" "$INSTDIR\Uninstall.exe"
 SectionEnd
 
-Section "Uninstall"
+Section "Удаление"
   Delete "$INSTDIR\ClaudeEnvironmentCheck.exe"
   Delete "$INSTDIR\claude-env-check.exe"
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\Uninstall.exe"
-  RMDir /r "$SMPROGRAMS\Claude Environment Check"
+  RMDir /r "$SMPROGRAMS\Проверка среды Claude"
   RMDir "$INSTDIR"
 SectionEnd
 

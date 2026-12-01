@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
-# Windows PowerShell 5 不会自动把外部命令的失败转为异常。
-function Assert-Exit([string] $Step) { if ($LASTEXITCODE -ne 0) { throw "$Step 失败，退出码 $LASTEXITCODE" } }
+# Windows PowerShell 5 не преобразует сбой внешней команды в исключение автоматически.
+function Assert-Exit([string] $Step) { if ($LASTEXITCODE -ne 0) { throw "$Step завершился с ошибкой. Код выхода: $LASTEXITCODE" } }
 $Root = Split-Path -Parent $PSScriptRoot
 Push-Location (Join-Path $Root 'frontend')
 npm ci

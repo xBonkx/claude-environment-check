@@ -23,8 +23,8 @@ export function OfficialServiceStatus() {
       if (active.current === request) setResult(snapshot)
     } catch (err) {
       if (active.current === request) {
-        const detail = request.signal.aborted ? '查询超时。' : err instanceof Error && err.message.startsWith('官方状态页') ? err.message : '未能读取官方状态页。'
-        setError(detail + ' 可重试，或打开官方页面核对。')
+        const detail = request.signal.aborted ? 'Истекло время ожидания запроса.' : err instanceof Error && err.message.startsWith('Официальная страница состояния') ? err.message : 'Не удалось получить данные с официальной страницы состояния.'
+        setError(detail + ' Повторите попытку или откройте официальную страницу для проверки.')
       }
     } finally {
       window.clearTimeout(timeout)
@@ -35,15 +35,15 @@ export function OfficialServiceStatus() {
       }
     }
   }
-  return <section className="panel official-status" aria-label="Claude 官方服务状态">
-    <div className="diag-head"><h2>Claude 官方服务状态</h2>
-      <button disabled={busy} onClick={refresh}>{busy ? '查询中…' : '查询官方状态'}</button></div>
+  return <section className="panel official-status" aria-label="Состояние официальных сервисов Claude">
+    <div className="diag-head"><h2>Состояние официальных сервисов Claude</h2>
+      <button disabled={busy} onClick={refresh}>{busy ? 'Запрос…' : 'Проверить состояние сервисов'}</button></div>
     <div aria-live="polite">
       {error && <p>{error}</p>}
       {result && <><ul>{result.rows.map(row => <li key={row.name}>{row.name}　{row.label}</li>)}</ul>
-        <small>官方状态页更新时间　{result.updatedAt ? new Date(result.updatedAt).toLocaleString() : '未公布'}</small></>}
-      {!busy && checkedAt && <small>本机查询时间　{checkedAt.toLocaleString()}</small>}
+        <small>Время обновления официальной страницы　{result.updatedAt ? new Date(result.updatedAt).toLocaleString('ru-RU') : 'Не указано'}</small></>}
+      {!busy && checkedAt && <small>Время проверки на этом компьютере　{checkedAt.toLocaleString()}</small>}
     </div>
-    <a href="https://status.claude.com/" target="_blank" rel="noreferrer">查看官方事件记录</a>
+    <a href="https://status.claude.com/" target="_blank" rel="noreferrer">Посмотреть официальные сообщения об инцидентах</a>
   </section>
 }

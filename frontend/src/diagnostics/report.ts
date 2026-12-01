@@ -8,15 +8,15 @@ const date = (v: unknown) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v
 const bool = (v: unknown) => typeof v === 'boolean' ? v : undefined
 const version = (v: unknown) => typeof v === 'string' && /^\d{1,2}\.\d{1,2}\.\d{1,3}(?:-web)?$/.test(v) ? v : 'unknown'
 const names = {
- 'system.readiness':'设备与安装','network.config':'网络目标与环境','network.certificates':'Claude Code 自定义证书','system.proxy':'Windows 系统代理','claude.auth_status':'Claude Code 登录状态',
- 'anthropic.access':'官方接口（无密钥）','anthropic.authenticated':'主动鉴权','claude.doctor':'Claude doctor','dns.consistency':'DNS 逐路径检查',
- 'route.consistency':'出口与代理','egress.ip_type':'出口运营商资料','tls.integrity':'TLS 校验','websocket.access':'WebSocket 握手',
- 'browser.region_profile':'浏览器设置','browser.settings':'浏览器设置','route.web_probe':'浏览器出口','route.public_fallback':'公开出口查询',
- 'tls.web_probe':'浏览器 TLS','websocket.public':'公共 WebSocket','websocket.web_probe':'Probe WebSocket','dns.web_probe':'Probe DNS',
- 'anthropic.web_access':'官方服务浏览器请求','local.proxy.web_limit':'系统代理配置','local.ca.web_limit':'系统证书','local.claude.web_limit':'Claude Code 安装',
+ 'system.readiness':'Устройство и установка','network.config':'Сетевые параметры и окружение','network.certificates':'Пользовательские сертификаты Claude Code','system.proxy':'Системный прокси Windows','claude.auth_status':'Состояние входа Claude Code',
+ 'anthropic.access':'Доступ к API без ключа','anthropic.authenticated':'Проверка API-ключа','claude.doctor':'Диагностика Claude Code','dns.consistency':'Проверка DNS по маршрутам',
+ 'route.consistency':'Внешний адрес и прокси','egress.ip_type':'Данные об операторе внешней сети','tls.integrity':'Проверка TLS','websocket.access':'Рукопожатие WebSocket',
+ 'browser.region_profile':'Параметры браузера','browser.settings':'Параметры браузера','route.web_probe':'Внешний адрес по данным Probe','route.public_fallback':'Публичная проверка внешнего адреса',
+ 'tls.web_probe':'TLS браузера','websocket.public':'Публичный WebSocket','websocket.web_probe':'WebSocket Probe','dns.web_probe':'DNS Probe',
+ 'anthropic.web_access':'Запрос браузера к сервисам Anthropic','local.proxy.web_limit':'Настройки системного прокси','local.ca.web_limit':'Системные сертификаты','local.claude.web_limit':'Установка Claude Code',
 }
 const checkIds: string[] = Object.keys(names)
-export function checkName(v: string) { return names[v as keyof typeof names] || '其他检查' }
+export function checkName(v: string) { return names[v as keyof typeof names] || 'Другие проверки' }
 export const routeNames = ['direct','environment','windows-system','system','public-fallback','web-probe','browser-probe','browser','probe','browser-public']
 const families = ['A','AAAA']
 const resolvers = ['system','cloudflare','google','quad9']
@@ -57,7 +57,7 @@ function documentedDetail(status:number|undefined, type:string|undefined, messag
  if(status===401 && type==='authentication_error' && message.startsWith('CORS requests are not allowed for this Organization')) return 'browser_origin_restricted'
 }
 function accountNotice(message:string) {
- // 仅检查通知自身的开头，保留问号，避免把帮助文章、转述或举例当成本人通知。
+ // Проверяем только начало самого уведомления; вопросительные формулировки и пересказы не считаем уведомлением для этой учётной записи.
  const text=message.trim().replace(/^HTTP(?:\/[\d.]+)?\s+[1-5]\d{2}(?:[ \t]+[\w -]+)?[ \t]*\n/i,'')
   .replace(/^(?:(?:API\s+)?error|错误)\s*[:：]\s*(?:[1-5]\d{2}\s*[:：-]?\s*)?/i,'').trim()
  const first=text.match(/^[^.!?。！？\n]+[.!?。！？]?/)?.[0]?.trim()??''
@@ -72,7 +72,7 @@ function accountNotice(message:string) {
  return undefined
 }
 export function parseError(input: string): ErrorObservation {
- if(input.length>65536) throw Error('报错超过 64 KiB，请选择含状态码或错误类型的片段。')
+ if(input.length>65536) throw Error('Сообщение об ошибке превышает 64 КиБ. Выберите фрагмент со статусом HTTP или типом ошибки.')
  const text=input.replace(/\r\n?/g,'\n').trim()
  const sseStart=text.search(/^(?:event|data):/m)
  const envelope=sseStart<0?undefined:errorEvent(text.slice(sseStart))
@@ -93,7 +93,7 @@ export function parseError(input: string): ErrorObservation {
  const retryHint=header('x-should-retry')
  const stopReason=j.type==='message'&&j.stop_reason==='refusal'?'refusal':undefined
  const result=normalizeError({status_code:status,error_type:errorType,error_code:errorCode,response_detail:documentedDetail(status,errorType,message),stream_error:envelope?true:undefined,stop_reason:stopReason,should_retry:retryHint==='true'?true:retryHint==='false'?false:undefined,account_notice:notice,...retry(header('retry-after'))})
- if(!result) throw Error('未识别出 HTTP 状态、官方错误类型、Retry-After 或明确的停用通知。')
+ if(!result) throw Error('Не удалось определить HTTP-статус, официальный тип ошибки, Retry-After или однозначное уведомление о блокировке.')
  return result
 }
 const stageStates=['ok','pending','observed','pass','completed','success','failed','fail','error','not_run','not_observed','not_applicable','via_proxy','reused','timeout','unknown','skipped','not_started','partial','proxy_side','unobserved','cancelled']
@@ -115,7 +115,7 @@ function attempt(v:unknown):Bag {
  }
  const timing=retry(a.retry_after)
  const proxy=member(a.proxy,['direct','unknown','proxied'])??(typeof a.proxy==='string'&&a.proxy?'proxied':undefined)
- return {status:code(a.status),proxy_connect_status:code(a.proxy_connect_status),ok:bool(a.ok),duration_ms:num(a.duration_ms),proxy,interpretation:member(a.interpretation,decisions),failure_stage:member(a.failure_stage,[...stages,'proxy','http','request','transport','response','timeout','websocket']),stages:phases,error_type:member(a.error_type,errors),error_code:member(a.error_code,detailCodes),response_detail:member(a.response_detail,responseDetails),should_retry:bool(a.should_retry),error:member(a.error,['请求已取消','证书已过期或尚未生效','证书校验失败','DNS 解析失败','请求超时']),certificate_verified:bool(a.certificate_verified),certificate_expires:date(a.certificate_expires),not_attempted:bool(a.not_attempted),retry_after_seconds:num(a.retry_after_seconds,2147483647)??timing.retry_after_seconds,retry_after_date:date(a.retry_after_date)??timing.retry_after_date}
+ return {status:code(a.status),proxy_connect_status:code(a.proxy_connect_status),ok:bool(a.ok),duration_ms:num(a.duration_ms),proxy,interpretation:member(a.interpretation,decisions),failure_stage:member(a.failure_stage,[...stages,'proxy','http','request','transport','response','timeout','websocket']),stages:phases,error_type:member(a.error_type,errors),error_code:member(a.error_code,detailCodes),response_detail:member(a.response_detail,responseDetails),should_retry:bool(a.should_retry),error:member(a.error,['请求已取消','证书已过期或尚未生效','证书校验失败','DNS 解析失败','请求超时','Запрос отменён','Срок действия сертификата истёк или сертификат ещё не вступил в силу','Проверка сертификата не пройдена','Не удалось выполнить DNS-разрешение','Истекло время ожидания запроса']),certificate_verified:bool(a.certificate_verified),certificate_expires:date(a.certificate_expires),not_attempted:bool(a.not_attempted),retry_after_seconds:num(a.retry_after_seconds,2147483647)??timing.retry_after_seconds,retry_after_date:date(a.retry_after_date)??timing.retry_after_date}
 }
 const certificateStates=['unset','valid','expired','not_yet_valid','mixed_validity','invalid_pem','partial_pem','missing','unreadable','unsafe_path','size_limit','key_path']
 function certificateEvidence(e:Bag):Bag {
@@ -148,29 +148,29 @@ function evidence(v:unknown, depth=0):Bag {
 }
 export function project(input: unknown, imported?:ErrorObservation|null) {
  const r=obj(input)
- if(!Array.isArray(r.checks)) throw Error('文件缺少检查列表，请选择本工具导出的报告。')
- if(r.checks.length>512) throw Error('检查项过多。')
+ if(!Array.isArray(r.checks)) throw Error('В файле нет списка проверок. Выберите отчёт, созданный этой программой.')
+ if(r.checks.length>512) throw Error('Слишком много пунктов проверки.')
  return {schema_version:'2.0.0',tool_version:version(r.tool_version),generated_at:date(r.generated_at),duration_ms:num(r.duration_ms),routes:list(r.routes).map(v=>{const a=obj(v);return {name:member(a.name,routeNames)??'other',websocket:member(a.websocket,statuses)??'unknown',http_status:code(a.http_status)}}),checks:r.checks.map(v=>{const c=obj(v);return {id:member(c.id,checkIds)??'other',status:member(c.status,statuses)??'unknown',observed:bool(c.observed),duration_ms:num(c.duration_ms),evidence:c.id==='network.certificates'?certificateEvidence(obj(c.evidence)):evidence(c.evidence)}}),imported_error:normalizeError(imported === undefined?r.imported_error:imported)}
 }
 export function responseExplanation(status:unknown, type:unknown, detailCode:unknown, detail:unknown, stream=false):string {
- if(detail==='browser_origin_restricted') return '组织设置限制浏览器直接访问 API。'
- if(detail==='workspace_spend_limit') return '响应明确指出工作区达到自设支出上限。'
- if(detail==='organization_spend_limit') return '响应明确指出组织达到自设支出上限。'
- if(detailCode==='enforced_spend_limit_reached') return '响应明确指出组织达到用量等级的支出上限。'
- if(detailCode==='ramp_limit_exceeded') return '响应明确指出请求量增长触发限流。'
- if(detailCode==='claude_code_key_creator_not_member') return 'Claude Code 工作区密钥创建者已不属于组织或工作区。'
- if(detailCode==='request_body_too_large_after_decoding'||type==='request_too_large'||status===413) return '提交的数据超过接口请求大小限制。'
- if(type==='billing_error'||status===402) return '服务报告账单或付款问题，可在对应账单控制台核实。'
- if(type==='timeout_error'||status===504) return '服务端处理超时。'
- if(type==='overloaded_error'||status===529) return '服务暂时过载。'
- if(status===429&&!detailCode) return 'HTTP 429 的具体限流或额度原因待确认。'
- if(type==='rate_limit_error'&&!detailCode) return '响应使用 rate_limit_error 类型，具体触发原因待确认。'
- if(stream) return '流已开始，随后收到错误事件。'
+ if(detail==='browser_origin_restricted') return 'Настройки организации запрещают браузеру обращаться к API напрямую.'
+ if(detail==='workspace_spend_limit') return 'В ответе явно указано, что рабочая область достигла установленного лимита расходов.'
+ if(detail==='organization_spend_limit') return 'В ответе явно указано, что организация достигла установленного лимита расходов.'
+ if(detailCode==='enforced_spend_limit_reached') return 'В ответе явно указано, что организация достигла лимита расходов для своего уровня использования.'
+ if(detailCode==='ramp_limit_exceeded') return 'В ответе явно указано, что рост количества запросов привёл к ограничению частоты.'
+ if(detailCode==='claude_code_key_creator_not_member') return 'Создатель ключа рабочей области Claude Code больше не входит в организацию или рабочую область.'
+ if(detailCode==='request_body_too_large_after_decoding'||type==='request_too_large'||status===413) return 'Размер отправленных данных превышает ограничение API.'
+ if(type==='billing_error'||status===402) return 'Сервис сообщает о проблеме с оплатой или выставлением счёта. Проверьте соответствующую платёжную панель.'
+ if(type==='timeout_error'||status===504) return 'Истекло время ожидания обработки на сервере.'
+ if(type==='overloaded_error'||status===529) return 'Сервис временно перегружен.'
+ if(status===429&&!detailCode) return 'Для HTTP 429 конкретная причина ограничения частоты или квоты пока не установлена.'
+ if(type==='rate_limit_error'&&!detailCode) return 'Ответ содержит тип rate_limit_error; конкретная причина пока не установлена.'
+ if(stream) return 'Потоковый ответ начался, после чего пришло событие ошибки.'
  return ''
 }
 export type SafeReport=ReturnType<typeof project>
 const safeEsc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))
-export const statusNames:Record<string,string>={pass:'已观察',warn:'需留意 / 部分完成',fail:'失败',unknown:'未确定'}
+export const statusNames:Record<string,string>={pass:'Проверено',warn:'Внимание / частично выполнено',fail:'Ошибка',unknown:'Нет данных'}
 export function countCheckStates(checks: readonly unknown[]) {
  const counts = {pass:0, warn:0, fail:0, unknown:0}
  for (const check of checks) {
@@ -190,19 +190,19 @@ export function reportHTML(report:SafeReport) {
  const checks = [...report.checks].sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status)).map(c=>
   '<details><summary>'+escape(checkName(c.id))+' · '+escape(statusNames[c.status])+'</summary><pre>'+escape(JSON.stringify(c.evidence,null,2))+'</pre></details>').join('')
  const obs=report.imported_error
- const imported=obs?'<h2>用户导入</h2><p>'+escape([obs.stream_error?'流式响应内收到 SSE 错误事件。':'',obs.stop_reason==='refusal'?'该次请求被模型拒绝。':'',responseExplanation(obs.status_code,obs.error_type,obs.error_code,obs.response_detail),obs.should_retry===false?'服务建议停止重试。':''].filter(Boolean).join(' '))+'</p><pre>'+escape(JSON.stringify(obs,null,2))+'</pre>':''
+ const imported=obs?'<h2>Импортировано пользователем</h2><p>'+escape([obs.stream_error?'В потоковом ответе получено событие ошибки SSE.':'',obs.stop_reason==='refusal'?'Модель отклонила этот запрос.':'',responseExplanation(obs.status_code,obs.error_type,obs.error_code,obs.response_detail),obs.should_retry===false?'Сервис рекомендует не повторять запрос.':''].filter(Boolean).join(' '))+'</p><pre>'+escape(JSON.stringify(obs,null,2))+'</pre>':''
  const data=JSON.stringify(report,null,2).replace(/</g,'\\u003c')
  const style=':root{color-scheme:dark;background:#000;color:#fafafa;font:16px/1.6 system-ui,sans-serif}*{box-sizing:border-box}body{max-width:64rem;margin:auto;padding:clamp(1rem,4vw,3rem)}h1,h2,p{margin:.4rem 0}header{border-bottom:1px solid #484848;padding-bottom:1rem}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.5rem;margin:1rem 0 0}dl div{padding:.65rem .8rem;border:1px solid #444;border-radius:.6rem}dt,time{color:#ccc}dd{font-size:1.6rem;margin:0}h2{font-size:1.15rem;margin-top:1.5rem}details{padding:.65rem 0;border-bottom:1px solid #383838}summary{cursor:pointer}summary:focus-visible{outline:2px solid currentColor}pre{white-space:pre-wrap;overflow-wrap:anywhere}'
- return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'"><title>Claude 环境检测 · 扫描报告</title><style>'+style+'</style></head><body><main><header><span>检测状态</span><h1>检测完成</h1><p>'+report.checks.length+' 项检查'+(report.generated_at?' · <time>'+escape(report.generated_at)+'</time>':'')+'</p><dl>'+cards+'</dl></header><h2>检测明细</h2>'+checks+imported+'</main><script type="application/json" id="cec-report">'+data+'</script></body></html>'
+ return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'"><title>Claude — отчёт диагностики</title><style>'+style+'</style></head><body><main><header><span>Состояние проверки</span><h1>Проверка завершена</h1><p>'+report.checks.length+' проверок'+(report.generated_at?' · <time>'+escape(report.generated_at)+'</time>':'')+'</p><dl>'+cards+'</dl></header><h2>Результаты проверок</h2>'+checks+imported+'</main><script type="application/json" id="cec-report">'+data+'</script></body></html>'
 }
 export function openReport(text:string):SafeReport {
- if(text.length>2*1024*1024) throw Error('报告超过 2 MiB。')
+ if(text.length>2*1024*1024) throw Error('Размер отчёта превышает 2 МиБ.')
  const input=text.trim()
  const contents=input.startsWith('<')?input.match(/<script type="application\/json" id="cec-report">([\s\S]*?)<\/script>/)?.[1]:input
- if(!contents) throw Error('请选择本工具的 JSON 或新版 HTML 报告。')
+ if(!contents) throw Error('Выберите JSON-отчёт этой программы или HTML-отчёт нового формата.')
  let value:unknown
- try {value=JSON.parse(contents)}catch{throw Error('报告 JSON 格式不完整。')}
+ try {value=JSON.parse(contents)}catch{throw Error('Файл отчёта содержит некорректный JSON.')}
  const r=obj(value)
- if(typeof r.schema_version!=='string'&&typeof r.tool_version!=='string') throw Error('文件缺少报告版本。')
+ if(typeof r.schema_version!=='string'&&typeof r.tool_version!=='string') throw Error('В файле не указана версия отчёта.')
  return project(r)
 }

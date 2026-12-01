@@ -217,7 +217,7 @@ func dohAnswers(ctx context.Context, timeout time.Duration, route routeSpec, end
 }
 
 func summarizeDNS(rows []dnsRow) model.Check {
-	check := model.Check{ID: "dns.consistency", Category: "dns", Title: "DNS 解析对照", Source: "系统 DNS 与各路径的 DoH 响应", Weight: 15,
+	check := model.Check{ID: "dns.consistency", Category: "dns", Title: "Сверка DNS по маршрутам", Source: "Системный DNS и ответы DoH по маршрутам", Weight: 15,
 		Evidence: map[string]any{"target": dnsTarget, "rows": rows}}
 	baseline := map[string]dnsRow{}
 	for _, row := range rows {
@@ -260,17 +260,17 @@ func summarizeDNS(rows []dnsRow) model.Check {
 	check.Observed = skipped != len(rows)
 	switch {
 	case !check.Observed:
-		check.Status, check.Summary = model.Unknown, "DNS 查询均未执行"
+		check.Status, check.Summary = model.Unknown, "DNS-проверки не запускались"
 	case completed == 0:
-		check.Status, check.Summary = model.Fail, "所有 DNS 查询均未取得有效响应，详见每项错误"
+		check.Status, check.Summary = model.Fail, "Все DNS-запросы завершились без корректного ответа; подробности см. в каждой проверке"
 	case completed < len(rows):
-		check.Status, check.Summary = model.Warn, fmt.Sprintf("DNS 查询部分完成：%d/%d 项返回有效结果", completed, len(rows))
+		check.Status, check.Summary = model.Warn, fmt.Sprintf("Часть DNS-проверок завершена: %d из %d вернули корректный результат", completed, len(rows))
 	case withAddress == 0:
-		check.Status, check.Summary = model.Fail, "所有查询均无 A 或 AAAA 地址"
+		check.Status, check.Summary = model.Fail, "Ни один запрос не вернул адрес A или AAAA"
 	case differences > 0:
-		check.Status, check.Summary = model.Warn, fmt.Sprintf("%d 项与同类型系统解析结果不同，CDN 和查询时间可能影响结果", differences)
+		check.Status, check.Summary = model.Warn, fmt.Sprintf("%d результатов отличаются от системного разрешения того же типа; на результат могут влиять CDN и время запроса", differences)
 	default:
-		check.Status, check.Summary = model.Pass, fmt.Sprintf("%d 项 DNS 查询完成，有记录的地址族与系统查询结果有交集", completed)
+		check.Status, check.Summary = model.Pass, fmt.Sprintf("%d DNS-проверок завершены; семейства адресов с записями пересекаются с результатами системного DNS", completed)
 	}
 	return check
 }

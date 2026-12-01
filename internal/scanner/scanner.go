@@ -540,7 +540,7 @@ func applyPublicGeo(ctx context.Context, client *http.Client, r *model.Route) {
 
 func inspectAnthropic(ctx context.Context, client *http.Client, route string) (model.Check, model.Check) {
 	start := time.Now()
-	c := model.Check{ID: "anthropic.access." + route, Category: "network", Title: "Anthropic API via " + route, Weight: 25, Observed: false, Source: "api.anthropic.com"}
+	c := model.Check{ID: "anthropic.access." + route, Category: "network", Title: "API Anthropic через " + route, Weight: 25, Observed: false, Source: "api.anthropic.com"}
 	type endpoint struct {
 		name   string
 		method string
@@ -617,16 +617,16 @@ func inspectAnthropic(ctx context.Context, client *http.Client, route string) (m
 	}
 	c.Summary = strings.Join(summaries, " / ")
 	if c.Summary == "" {
-		c.Summary = "未执行，扫描已取消或超时"
+		c.Summary = "Не запускалось: сканирование отменено или истекло время ожидания"
 	}
-	tc := model.Check{ID: "tls.integrity." + route, Category: "tls", Title: "TLS via " + route, Weight: 15, Observed: tlsState != nil || tlsFailures > 0, Source: "api.anthropic.com", Evidence: map[string]any{"attempts": tlsAttempts}}
+	tc := model.Check{ID: "tls.integrity." + route, Category: "tls", Title: "TLS через " + route, Weight: 15, Observed: tlsState != nil || tlsFailures > 0, Source: "api.anthropic.com", Evidence: map[string]any{"attempts": tlsAttempts}}
 	switch {
 	case tlsState == nil && tlsFailures > 0:
 		tc.Status = model.Fail
-		tc.Summary = "TLS 握手或证书校验失败"
+		tc.Summary = "Не удалось выполнить TLS-рукопожатие или проверить сертификат"
 	case tlsState == nil:
 		tc.Status = model.Unknown
-		tc.Summary = "未取得目标 TLS 握手结果"
+		tc.Summary = "Результат TLS-рукопожатия с целевым адресом не получен"
 	default:
 		info := tlsInfo(tlsState)
 		tc.Status = model.Pass
@@ -670,20 +670,20 @@ func inspectWebSocket(ctx context.Context, spec routeSpec, timeout time.Duration
 		if err == nil {
 			item["ok"] = true
 			item["status"] = http.StatusSwitchingProtocols
-			c := model.Check{ID: "websocket.access." + spec.name, Category: "websocket", Title: "WebSocket via " + spec.name, Weight: 10, Observed: true, Source: "self-hosted probe", DurationMS: time.Since(start).Milliseconds(), Status: model.Pass, Evidence: map[string]any{"probe_observed": true, "proxy": item["proxy"], "attempts": attempts}}
+			c := model.Check{ID: "websocket.access." + spec.name, Category: "websocket", Title: "WebSocket через " + spec.name, Weight: 10, Observed: true, Source: "Собственный Probe", DurationMS: time.Since(start).Milliseconds(), Status: model.Pass, Evidence: map[string]any{"probe_observed": true, "proxy": item["proxy"], "attempts": attempts}}
 			if isPublicObservation(ip) {
 				c.Evidence["observed_ip"] = ip
-				c.Summary = "Probe WebSocket handshake succeeded and observed an exit address; this does not prove Claude uses the same route"
+				c.Summary = "Probe установил WebSocket-соединение и увидел внешний IP; это не доказывает, что Claude использует тот же маршрут"
 			} else {
 				c.Evidence["ip_scope"] = "non-public or invalid"
-				c.Summary = "Probe WebSocket handshake succeeded; public egress cannot be inferred from its observed address"
+				c.Summary = "Probe установил WebSocket-соединение; по наблюдаемому адресу нельзя определить публичный внешний IP пользователя"
 			}
 			return c
 		}
 		probeError = transportError(err)
 		item["error"] = probeError
 	} else if probeURL != "" {
-		attempts["self-hosted-probe"] = map[string]any{"not_attempted": true, "reason": "缺少 Probe 会话"}
+		attempts["self-hosted-probe"] = map[string]any{"not_attempted": true, "reason": "Сеанс Probe отсутствует"}
 		probeError = "Probe session unavailable; WebSocket exit could not be observed via the probe"
 	}
 	endpoints := []string{
@@ -716,7 +716,7 @@ func inspectWebSocket(ctx context.Context, spec routeSpec, timeout time.Duration
 		attempts[endpoint] = item
 		success++
 	}
-	c := model.Check{ID: "websocket.access." + spec.name, Category: "websocket", Title: "WebSocket via " + spec.name, Weight: 10, Observed: true, Source: "ws.postman-echo.com + echo.websocket.events", DurationMS: time.Since(start).Milliseconds(), Evidence: map[string]any{"attempts": attempts}}
+	c := model.Check{ID: "websocket.access." + spec.name, Category: "websocket", Title: "WebSocket через " + spec.name, Weight: 10, Observed: true, Source: "ws.postman-echo.com + echo.websocket.events", DurationMS: time.Since(start).Milliseconds(), Evidence: map[string]any{"attempts": attempts}}
 	if probeError != "" {
 		c.Evidence["probe_error"] = probeError
 	}
@@ -725,14 +725,14 @@ func inspectWebSocket(ctx context.Context, spec routeSpec, timeout time.Duration
 		if success < len(endpoints) || probeError != "" {
 			c.Status = model.Warn
 		}
-		c.Summary = fmt.Sprintf("Public echo WebSocket handshake succeeded on %d/%d method(s); Probe WebSocket egress was not observed", success, len(endpoints))
+		c.Summary = fmt.Sprintf("Публичное WebSocket-рукопожатие успешно для %d из %d способов; внешний IP через WebSocket Probe не наблюдался", success, len(endpoints))
 		return c
 	}
 	c.Status = model.Fail
 	if ctx.Err() != nil {
 		c.Status = model.Unknown
 	}
-	c.Summary = "WebSocket 握手未成功；逐目标结果见详情"
+	c.Summary = "Рукопожатие WebSocket не выполнено; результаты по каждой цели см. в подробностях"
 	return c
 }
 
@@ -784,13 +784,13 @@ func observeProbeWebSocket(ctx context.Context, dialer *websocket.Dialer, timeou
 }
 
 func routeConsistency(routes []model.Route) model.Check {
-	c := model.Check{ID: "route.consistency", Category: "proxy", Title: "Route and proxy consistency", Weight: 20, Observed: true, Evidence: map[string]any{}}
+	c := model.Check{ID: "route.consistency", Category: "proxy", Title: "Согласованность маршрутов и прокси", Weight: 20, Observed: true, Evidence: map[string]any{}}
 	probeMismatch := false
 	observedIPs := map[string]bool{}
 	observedCount := 0
 	if len(routes) == 0 {
 		c.Status = model.Unknown
-		c.Summary = "No route observations"
+		c.Summary = "Нет наблюдений по сетевым маршрутам"
 		return c
 	}
 	for _, r := range routes {
@@ -815,48 +815,48 @@ func routeConsistency(routes []model.Route) model.Check {
 	if len(routes) == 1 {
 		if routes[0].PublicIP != "" {
 			c.Status = model.Pass
-			c.Summary = "Selected route produced an observable egress"
+			c.Summary = "Для выбранного маршрута удалось определить внешний IP"
 		} else {
 			c.Status = model.Warn
-			c.Summary = "Selected route exists, but public egress could not be confirmed"
+			c.Summary = "Выбранный маршрут существует, но публичный внешний IP подтвердить не удалось"
 		}
 		if probeMismatch {
 			c.Status = model.Warn
-			c.Summary = "Probe observed different HTTP and WebSocket exits; this does not establish Claude's route"
+			c.Summary = "Probe зафиксировал разные внешние IP для HTTP и WebSocket; это не определяет маршрут Claude"
 		}
 		return c
 	}
 	if observedCount < len(routes) {
 		if observedCount > 0 {
 			c.Status = model.Warn
-			c.Summary = "Only part of the route egresses could be observed"
+			c.Summary = "Внешний IP удалось наблюдать только для части маршрутов"
 		} else {
 			c.Status = model.Unknown
-			c.Summary = "No route egress could be observed"
+			c.Summary = "Не удалось наблюдать внешний IP ни для одного маршрута"
 		}
 	} else {
 		c.Status = model.Pass
-		c.Summary = "All configured test routes produced an egress observation; different targets may use different paths"
+		c.Summary = "Для всех настроенных маршрутов получены наблюдения внешнего IP; разные цели могут использовать разные сетевые пути"
 		if len(observedIPs) > 1 {
 			c.Status = model.Warn
-			c.Summary = "Test routes produced different egress IPs; destinations and providers may differ, so this does not establish Claude's route"
+			c.Summary = "Для тестовых маршрутов получены разные внешние IP; цели и провайдеры могут различаться, поэтому это не определяет маршрут Claude"
 		}
 	}
 	if probeMismatch {
 		c.Status = model.Warn
-		c.Summary = "Probe observed different HTTP and WebSocket exits; this does not establish Claude's route"
+		c.Summary = "Probe зафиксировал разные внешние IP для HTTP и WebSocket; это не определяет маршрут Claude"
 	}
 	return c
 }
 
 func egressIPTypeCheck(routes []model.Route) model.Check {
-	c := model.Check{ID: "egress.ip_type", Category: "proxy", Title: "Egress geographic and organization observation", Weight: 10, Observed: true, Status: model.Unknown, Evidence: map[string]any{"rule": "Organization-name keywords are weak indicators; they cannot establish IP type, account risk, or static assignment."}}
+	c := model.Check{ID: "egress.ip_type", Category: "proxy", Title: "География внешнего IP и сведения об организации", Weight: 10, Observed: true, Status: model.Unknown, Evidence: map[string]any{"rule": "Ключевые слова в названии организации — слабый признак; по ним нельзя установить тип IP, риск для учётной записи или статическое назначение."}}
 	r := effectiveRoute(routes)
 	if r == nil || r.PublicIP == "" {
-		c.Summary = "Public egress IP was not observed; IP type and account risk are unknown"
+		c.Summary = "Публичный внешний IP не наблюдался; тип IP и риск для учётной записи неизвестны"
 		c.Evidence["verdict"] = "unknown"
-		c.Evidence["reason"] = "No observable public egress IP"
-		c.Remediation = "Use only organization-approved network configurations and verify the public exit type with a trusted IP intelligence source."
+		c.Evidence["reason"] = "Публичный внешний IP не наблюдался"
+		c.Remediation = "Используйте только сетевые настройки, разрешённые вашей организацией, и проверяйте тип внешнего IP по надёжному сервису анализа IP."
 		return c
 	}
 	verdict, reasons := classifyEgressIP(*r)
@@ -870,13 +870,13 @@ func egressIPTypeCheck(routes []model.Route) model.Check {
 	c.Evidence["geo_error"] = r.GeoError
 	c.Evidence["verdict"] = verdict
 	c.Evidence["reasons"] = reasons
-	c.Evidence["static_ip_note"] = "A static assignment cannot be established from an organization name."
+	c.Evidence["static_ip_note"] = "По названию организации нельзя установить, назначен ли IP статически."
 	if r.GeoSource != "" && (r.CountryCode != "" || r.Organization != "" || r.ASN != "") {
 		c.Status = model.Pass
 		c.Source = r.GeoSource
-		c.Summary = fmt.Sprintf("Geographic/ASN metadata observed (%s; %s; %s); residential type, static assignment and account risk cannot be determined from this metadata", r.CountryCode, r.ASN, r.Organization)
+		c.Summary = fmt.Sprintf("Получены сведения о географии и ASN (%s; %s; %s); по этим данным нельзя определить домашний тип IP, статическое назначение или риск для учётной записи", r.CountryCode, r.ASN, r.Organization)
 	} else {
-		c.Summary = "Public egress observed, but geographic/ASN metadata or provider is unavailable; IP type remains unknown"
+		c.Summary = "Внешний IP наблюдался, но сведения о географии, ASN или провайдере недоступны; тип IP остаётся неизвестным"
 	}
 	return c
 }
@@ -910,7 +910,7 @@ func classifyEgressIP(r model.Route) (string, []string) {
 		return "unknown", []string{"ASN/organization data is missing"}
 	}
 	if containsAny(text, datacenterIPMarkers()) {
-		return "hosting_indicator", []string{"Organization name contains a hosting or network-provider keyword; this does not prove IP type"}
+		return "hosting_indicator", []string{"В названии организации есть ключевое слово, связанное с хостингом или сетевым оператором; это не доказывает тип IP."}
 	}
 	if containsAny(text, residentialISPMarkers()) {
 		reasons = append(reasons, "ASN/organization looks like a consumer ISP or telecom access network")
@@ -1102,17 +1102,17 @@ func socks5Connect(conn net.Conn, u *url.URL, target string, port int) (bool, st
 }
 
 func systemCheck(p model.Platform) model.Check {
-	c := model.Check{ID: "system.readiness", Category: "system", Title: "System and Claude Code availability", Weight: 15, Observed: true, Evidence: map[string]any{"os": p.OS, "arch": p.Architecture, "timezone": p.Timezone, "utc_offset": p.UTCOffset, "locale": p.Locale, "system_locale": p.SystemLocale, "user_languages": p.UserLanguages, "format_settings": p.FormatSettings, "code_page": p.CodePage, "claude_version": p.ClaudeVersion, "dns_servers": p.DNSServers, "proxy_env_names": mapKeys(p.ProxyEnv)}}
+	c := model.Check{ID: "system.readiness", Category: "system", Title: "Система и доступность Claude Code", Weight: 15, Observed: true, Evidence: map[string]any{"os": p.OS, "arch": p.Architecture, "timezone": p.Timezone, "utc_offset": p.UTCOffset, "locale": p.Locale, "system_locale": p.SystemLocale, "user_languages": p.UserLanguages, "format_settings": p.FormatSettings, "code_page": p.CodePage, "claude_version": p.ClaudeVersion, "dns_servers": p.DNSServers, "proxy_env_names": mapKeys(p.ProxyEnv)}}
 	if p.OS != "windows" && p.OS != "darwin" && p.OS != "linux" {
 		c.Status = model.Fail
-		c.Summary = "Unsupported operating system"
+		c.Summary = "Операционная система не поддерживается"
 	} else if p.ClaudePath == "" {
 		c.Status = model.Warn
-		c.Summary = "Claude Code executable was not found; language, timezone and DNS do not establish actual location or account status"
-		c.Remediation = "Install Claude Code using Anthropic's official instructions."
+		c.Summary = "Исполняемый файл Claude Code не найден; язык, часовой пояс и DNS не определяют фактическое местоположение или статус учётной записи"
+		c.Remediation = "Установите Claude Code по официальной инструкции Anthropic."
 	} else {
 		c.Status = model.Pass
-		c.Summary = "Claude Code executable found; language, timezone and DNS do not establish actual location or account status"
+		c.Summary = "Исполняемый файл Claude Code найден; язык, часовой пояс и DNS не определяют фактическое местоположение или статус учётной записи"
 	}
 	return c
 }
@@ -1120,7 +1120,7 @@ func systemCheck(p model.Platform) model.Check {
 // Only record variable presence and proxy scheme; values can contain credentials,
 // internal hostnames, certificate paths, or other sensitive information.
 func networkConfigCheck() model.Check {
-	c := model.Check{ID: "network.config", Category: "network", Title: "Claude Code network configuration", Weight: 0, Observed: true, Status: model.Pass, Source: "process environment", Evidence: map[string]any{}}
+	c := model.Check{ID: "network.config", Category: "network", Title: "Сетевая конфигурация Claude Code", Weight: 0, Observed: true, Status: model.Pass, Source: "Переменные окружения процесса", Evidence: map[string]any{}}
 	for _, pair := range [][2]string{{"HTTPS_PROXY", "https_proxy"}, {"HTTP_PROXY", "http_proxy"}, {"NO_PROXY", "no_proxy"}, {"ALL_PROXY", "all_proxy"}, {"NODE_EXTRA_CA_CERTS", ""}, {"CLAUDE_CODE_CLIENT_CERT", ""}, {"CLAUDE_CODE_CLIENT_KEY", ""}} {
 		value := firstEnv(pair[0], pair[1])
 		c.Evidence[pair[0]+"_configured"] = value != ""
@@ -1139,19 +1139,19 @@ func networkConfigCheck() model.Check {
 	if rawBase != "" {
 		c.Evidence["configured_api_origin"] = configuredOrigin(rawBase)
 	}
-	c.Evidence["route_interpretation"] = "The environment route uses Go proxy rules in this process; Claude Code uses different variable precedence and NO_PROXY parsing, so its actual route can differ."
-	c.Summary = "Proxy and certificate variables checked for presence only; this tool's Go route may differ from Claude Code and does not prove account eligibility"
+	c.Evidence["route_interpretation"] = "Для этого процесса маршрут определяется правилами прокси Go; Claude Code использует другой приоритет переменных и разбор NO_PROXY, поэтому его фактический маршрут может отличаться."
+	c.Summary = "Проверено только наличие переменных прокси и сертификатов; сетевой маршрут Go-программы может отличаться от маршрута Claude Code и не подтверждает право доступа к учётной записи"
 	if c.Status == model.Warn {
-		c.Summary = "A configured proxy URL is invalid or uses a scheme not supported by Claude Code; HTTP(S) proxy URLs are supported"
+		c.Summary = "Настроенный URL прокси некорректен или использует схему, не поддерживаемую Claude Code; поддерживаются URL прокси HTTP(S)"
 	}
 	return c
 }
 
 func systemProxyCheck() model.Check {
-	c := model.Check{ID: "system.proxy", Category: "proxy", Title: "Windows user proxy configuration", Source: "current user Internet Settings", Weight: 0, Status: model.Unknown, Evidence: map[string]any{}}
+	c := model.Check{ID: "system.proxy", Category: "proxy", Title: "Настройки прокси пользователя Windows", Source: "Параметры Интернета текущего пользователя", Weight: 0, Status: model.Unknown, Evidence: map[string]any{}}
 	cfg, err := readSystemProxy()
 	if err != nil {
-		c.Summary = "Windows user proxy settings are unavailable on this system"
+		c.Summary = "Настройки прокси текущего пользователя Windows недоступны в этой системе"
 		return c
 	}
 	c.Observed = true
@@ -1162,19 +1162,19 @@ func systemProxyCheck() model.Check {
 	c.Evidence["auto_detect"] = cfg.AutoDetect
 	if cfg.PACConfigured || cfg.AutoDetect {
 		c.Status = model.Pass
-		c.Summary = "Windows 已配置自动代理。各目标的 WinHTTP 实际解析结果见 Windows 系统路径明细"
+		c.Summary = "Автоматический прокси Windows настроен. Фактические результаты выбора WinHTTP для каждой цели см. в подробностях системного маршрута."
 		return c
 	}
 	if _, err := manualSystemProxy(cfg); err != nil {
 		c.Status = model.Warn
-		c.Summary = "Windows 手动代理配置无法解析"
+		c.Summary = "Не удалось разобрать настройки ручного прокси Windows"
 		return c
 	}
 	c.Status = model.Pass
 	if cfg.Enabled {
-		c.Summary = "已读取 Windows 手动代理；各目标的实际路径见扫描明细"
+		c.Summary = "Настройки ручного прокси Windows считаны; фактический маршрут для каждой цели см. в результатах сканирования."
 	} else {
-		c.Summary = "Windows 用户代理未启用"
+		c.Summary = "Пользовательский прокси Windows не включён"
 	}
 	return c
 }
@@ -1182,13 +1182,13 @@ func systemProxyCheck() model.Check {
 // This invokes the official CLI's read-only status command. Never include raw
 // output: it may contain account identifiers. It does not trigger login.
 func claudeAuthStatus(parent context.Context, path string) model.Check {
-	c := model.Check{ID: "claude.auth_status", Category: "system", Title: "Claude Code login status", Status: model.Unknown, Source: "claude auth status --json", Evidence: map[string]any{}}
+	c := model.Check{ID: "claude.auth_status", Category: "system", Title: "Состояние входа Claude Code", Status: model.Unknown, Source: "claude auth status --json", Evidence: map[string]any{}}
 	if path == "" {
-		c.Summary = "Claude Code executable not found; login status unknown"
+		c.Summary = "Исполняемый файл Claude Code не найден; состояние входа неизвестно"
 		return c
 	}
 	if runtime.GOOS == "windows" && (strings.HasSuffix(strings.ToLower(path), ".cmd") || strings.HasSuffix(strings.ToLower(path), ".bat")) {
-		c.Summary = "Windows batch shim detected; safe read-only status invocation is unsupported for this installation"
+		c.Summary = "Обнаружен пакетный shim Windows; безопасный вызов команды чтения статуса не поддерживается для этой установки"
 		c.Evidence["installation_type"] = "windows_batch_shim"
 		return c
 	}
@@ -1203,7 +1203,7 @@ func claudeAuthStatus(parent context.Context, path string) model.Check {
 		APIProvider string `json:"apiProvider"`
 	}
 	if json.Unmarshal(out, &status) != nil || status.LoggedIn == nil {
-		c.Summary = "CLI status unavailable, timed out, or unsupported; login status unknown"
+		c.Summary = "Статус CLI недоступен, время ожидания истекло или команда не поддерживается; состояние входа неизвестно"
 		return c
 	}
 	_ = err // Some CLI versions use a non-zero exit code to report logged-out.
@@ -1216,10 +1216,10 @@ func claudeAuthStatus(parent context.Context, path string) model.Check {
 	}
 	if *status.LoggedIn {
 		c.Status = model.Pass
-		c.Summary = "CLI reports a local login; account permissions and remote requests were not verified"
+		c.Summary = "CLI сообщает о локальном входе; права учётной записи и удалённые запросы не проверялись"
 	} else {
 		c.Status = model.Warn
-		c.Summary = "CLI reports no current login; no login was attempted"
+		c.Summary = "CLI сообщает, что вход не выполнен; попытка входа не предпринималась"
 	}
 	return c
 }
@@ -1237,14 +1237,14 @@ func safeStatusLabel(s string) bool {
 }
 
 func authenticatedCheck(ctx context.Context, opts model.ScanOptions, timeout time.Duration) model.Check {
-	c := model.Check{ID: "anthropic.authenticated", Category: "network", Title: "Optional authenticated API check", Weight: 0, Observed: false, Source: "api.anthropic.com", Evidence: map[string]any{"route": "environment", "attempts": map[string]any{}}}
+	c := model.Check{ID: "anthropic.authenticated", Category: "network", Title: "Дополнительная проверка API с аутентификацией", Weight: 0, Observed: false, Source: "api.anthropic.com", Evidence: map[string]any{"route": "environment", "attempts": map[string]any{}}}
 	key := opts.APIKey
 	if key == "" {
 		key = os.Getenv("ANTHROPIC_API_KEY")
 	}
 	if key == "" {
 		c.Status = model.Unknown
-		c.Summary = "No API key supplied"
+		c.Summary = "API-ключ не указан"
 		return c
 	}
 	c.Observed = true
@@ -1269,11 +1269,11 @@ func authenticatedCheck(ctx context.Context, opts model.ScanOptions, timeout tim
 	if resp.StatusCode/100 == 2 {
 		_ = json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&models)
 		c.Status = model.Pass
-		c.Summary = "API key accepted by the models endpoint"
+		c.Summary = "API-ключ принят конечной точкой models"
 	} else {
 		c.Status = model.Fail
 		describeAPIResponse(resp, item)
-		c.Summary = apiStatusSummary("鉴权", item)
+		c.Summary = apiStatusSummary("Аутентификация", item)
 		if resp.StatusCode == 429 {
 			c.Status = model.Warn
 		}
@@ -1282,7 +1282,7 @@ func authenticatedCheck(ctx context.Context, opts model.ScanOptions, timeout tim
 	if opts.ModelRequest && c.Status == model.Pass {
 		if len(models.Data) == 0 {
 			c.Status = model.Unknown
-			c.Summary = "Authentication succeeded, but no model was available for the confirmed request"
+			c.Summary = "Аутентификация прошла успешно, но модель для подтверждённого запроса недоступна"
 		} else {
 			payload, _ := json.Marshal(map[string]any{"model": models.Data[0].ID, "max_tokens": 1, "messages": []map[string]string{{"role": "user", "content": "Reply OK"}}})
 			req, _ = http.NewRequestWithContext(ctx, http.MethodPost, "https://api.anthropic.com/v1/messages", bytes.NewReader(payload))
@@ -1293,7 +1293,7 @@ func authenticatedCheck(ctx context.Context, opts model.ScanOptions, timeout tim
 			attempts["messages-authenticated"] = result
 			if e != nil {
 				c.Status = model.Fail
-				c.Summary = "Confirmed model request failed: " + redact.Text(e.Error())
+				c.Summary = "Подтверждённый запрос к модели завершился ошибкой: " + redact.Text(e.Error())
 			} else {
 				status := modelResp.StatusCode
 				describeAPIResponse(modelResp, result)
@@ -1301,13 +1301,13 @@ func authenticatedCheck(ctx context.Context, opts model.ScanOptions, timeout tim
 				_ = modelResp.Body.Close()
 				if status/100 == 2 {
 					c.Status = model.Pass
-					c.Summary = "Authentication and confirmed one-token model request succeeded"
+					c.Summary = "Аутентификация и подтверждённый запрос к модели на один токен прошли успешно"
 				} else if status == 429 {
 					c.Status = model.Warn
-					c.Summary = apiStatusSummary("模型请求", result)
+					c.Summary = apiStatusSummary("Запрос к модели", result)
 				} else {
 					c.Status = model.Fail
-					c.Summary = apiStatusSummary("模型请求", result)
+					c.Summary = apiStatusSummary("Запрос к модели", result)
 				}
 			}
 		}
@@ -1317,11 +1317,11 @@ func authenticatedCheck(ctx context.Context, opts model.ScanOptions, timeout tim
 }
 
 func doctorCheck(ctx context.Context) model.Check {
-	c := model.Check{ID: "claude.doctor", Category: "system", Title: "Claude doctor", Weight: 0, Observed: true}
+	c := model.Check{ID: "claude.doctor", Category: "system", Title: "Диагностика Claude doctor", Weight: 0, Observed: true}
 	p, err := exec.LookPath("claude")
 	if err != nil {
 		c.Status = model.Unknown
-		c.Summary = "Claude executable not found"
+		c.Summary = "Исполняемый файл Claude Code не найден"
 		return c
 	}
 	cmd := exec.CommandContext(ctx, p, "doctor")
@@ -1334,10 +1334,10 @@ func doctorCheck(ctx context.Context) model.Check {
 	c.Evidence = map[string]any{"output": summary}
 	if err != nil {
 		c.Status = model.Warn
-		c.Summary = "claude doctor returned an error"
+		c.Summary = "Команда claude doctor вернула ошибку"
 	} else {
 		c.Status = model.Pass
-		c.Summary = "claude doctor completed"
+		c.Summary = "Команда claude doctor завершена"
 	}
 	return c
 }
@@ -1346,7 +1346,7 @@ func collapse(id, category, title string, weight int, items []model.Check) model
 	c := model.Check{ID: id, Category: category, Title: title, Weight: weight, Observed: false, Evidence: map[string]any{}}
 	if len(items) == 0 {
 		c.Status = model.Unknown
-		c.Summary = "No checks were run"
+		c.Summary = "Проверки не запускались"
 		return c
 	}
 	pass, warn, fail, unknown := 0, 0, 0, 0
@@ -1378,7 +1378,7 @@ func collapse(id, category, title string, weight int, items []model.Check) model
 	default:
 		c.Status = model.Unknown
 	}
-	c.Summary = fmt.Sprintf("%d route check(s): %d normal, %d need attention, %d failed, %d unknown", len(items), pass, warn, fail, unknown)
+	c.Summary = fmt.Sprintf("Проверок маршрутов: %d; в норме: %d; требуют внимания: %d; с ошибкой: %d; без данных: %d", len(items), pass, warn, fail, unknown)
 	return c
 }
 

@@ -1,8 +1,7 @@
-# Security policy
+# Политика безопасности
 
-Do not submit API keys, proxy credentials, unredacted reports, or production probe secrets in public issues.
+Не публикуйте в открытых задачах API-ключи, учётные данные прокси, неочищенные отчёты или секреты производственного Probe.
 
-The probe must terminate TLS directly for ClientHello observation, use a random secret of at least 32 bytes, expose only its authoritative DNS zone, and run with recursion disabled. Stable desktop releases must be signed. Dependency, Go, and npm security checks run in CI.
+Probe должен самостоятельно завершать TLS для наблюдения ClientHello, использовать случайный секрет длиной не менее 32 байт, обслуживать только собственную авторитетную DNS-зону и работать с отключённой рекурсией. Стабильные настольные релизы следует подписывать. Проверки безопасности зависимостей, Go и npm запускаются в CI.
 
-Report vulnerabilities privately to the repository owner before public disclosure. Replace this paragraph with the final security contact before publishing the repository.
-
+Сообщайте об уязвимостях владельцу репозитория конфиденциально до публичного раскрытия. Перед публикацией репозитория замените этот текст окончательным контактным адресом для сообщений о безопасности.
