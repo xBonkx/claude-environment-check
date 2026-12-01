@@ -162,18 +162,18 @@ function RouteNode({ title, text }: { title: string; text: string }) {
 }
 
 const localTitles: Record<string, string> = {
-  'system.readiness': 'Система и установка Claude Code', 'network.config': 'Настройки прокси и сертификатов', 'system.proxy': 'Windows Настройки системного прокси',
-  'egress.ip_type': 'Внешний IP и сведения об операторе', 'anthropic.access': 'Claude Подключение к официальному API',
-  'tls.integrity': 'Claude TLS-сертификат API', 'route.consistency': 'Внешние адреса на разных маршрутах',
-  'dns.consistency': 'Системный DNS и публичные DNS-результаты', 'websocket.access': 'WebSocket Возможность подключения',
-  'anthropic.authenticated': 'API Аутентификация', 'claude.auth_status': 'Claude Состояние входа', 'claude.doctor': 'Claude Встроенная проверка'
+  'system.readiness': 'Система и установка Claude Code', 'network.config': 'Настройки прокси и сертификатов', 'system.proxy': 'Системный прокси Windows',
+  'egress.ip_type': 'Внешний IP и сведения об операторе', 'anthropic.access': 'Подключение к официальному API Claude',
+  'tls.integrity': 'TLS-сертификат API Claude', 'route.consistency': 'Внешние адреса на разных маршрутах',
+  'dns.consistency': 'Системный DNS и публичные DNS-результаты', 'websocket.access': 'Возможность подключения WebSocket',
+  'anthropic.authenticated': 'Аутентификация API', 'claude.auth_status': 'Состояние входа Claude', 'claude.doctor': 'Встроенная проверка Claude'
 }
 
 function CheckRow({ check, expert, local }: { check: Check; expert: boolean; local: boolean }) {
   const title = local ? (localTitles[check.id] || check.title) : check.title
   return <details className={'check ' + check.status} open={expert || check.status === 'fail'}>
     <summary><StatusBadge status={check.status} /><b>{title}</b>{check.duration_ms !== undefined && <small>{check.duration_ms} ms</small>}</summary>
-    <pre>{JSON.stringify({ id: check.id, Исходный результат: check.summary, Источник: check.source, Данные: check.evidence }, null, 2)}</pre>
+    <pre>{JSON.stringify({ id: check.id, 'Исходный результат': check.summary, 'Источник': check.source, 'Данные': check.evidence }, null, 2)}</pre>
   </details>
 }
 
