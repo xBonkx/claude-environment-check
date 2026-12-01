@@ -167,7 +167,7 @@ function RouteFlow({report,t}:{report:Report;t:Copy}){
    <span>{'Прокси, выбранный для Anthropic: '}{route.proxy?maskShort(String(route.proxy)):'Прокси не обнаружен'}</span>
    <span>{'Прокси для проверки внешнего IP: '}{route.egress_proxy?maskShort(String(route.egress_proxy)):'Прямое соединение или не определено'}</span>
    <span>{'Адрес, полученный при проверке: '}{route.public_ip?String(route.public_ip)+(route.country_code?' · '+String(route.country_code):''):t.routeUnknown}</span>
-   <small>{'Источник данных о внешнем адресе: '}{route.source||t.routeUnknown}</small>
+   <small>{'Источник данных о внешнем адресе: '}{friendlySource(String(route.source||t.routeUnknown),lang)}</small>
    <small>{'Страна и оператор: '}{joinKnown([route.country,route.asn,route.organization])||t.routeUnknown}{route.geo_source?' · '+route.geo_source:''}{route.geo_error?' · '+route.geo_error:''}</small>
   </div>)}</div>
   <p className="panel-hint">{'Доступность Anthropic — сводный результат по выбранным маршрутам: '}{statusText(checks.find(c=>c.id==='anthropic.access')?.status||'unknown',t)}{' Откройте проверки ниже, чтобы посмотреть подробности.'}</p>
@@ -279,6 +279,7 @@ function friendlySource(s:string,_lang:Language){
   'system resolver + Cloudflare/Google/Quad9 DoH':'Системный DNS и независимые DoH-резолверы Cloudflare, Google и Quad9',
   'api.anthropic.com':'Официальный API Anthropic',
   'ws.postman-echo.com + echo.websocket.events':'Публичные сервисы проверки WebSocket',
+  'self-hosted-probe':'Собственный Probe','self-hosted probe':'Собственный Probe','browser-probe':'Браузер через Probe','browser':'Браузер','browser limitation':'Ограничение браузера','public fallback':'Резервный публичный сервис','browser Intl/Navigator':'Параметры браузера Intl/Navigator','api.anthropic.com no-cors':'api.anthropic.com (режим no-cors)','process environment':'Переменные окружения процесса','current user Internet Settings':'Параметры Интернета текущего пользователя',
  }
  return map[s]||s
 }

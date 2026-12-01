@@ -22,7 +22,7 @@ export async function scanEnvironment(opts: ScanOptions, onProgress: (message: s
       onProgress('Создание сеанса Probe и проверка внешнего адреса браузера.')
       session = await withTimeout(createSession(probe), timeoutMs, 'Истекло время ожидания сеанса Probe')
       const obs = await withTimeout(observeProbe(probe, session.token), timeoutMs, 'Истекло время ожидания проверки внешнего адреса через Probe')
-      const route = routeFromObserve(obs, 'browser-probe', probe)
+      const route = routeFromObserve(obs, 'Браузер через Probe', probe)
       routes.push(route)
       const nonPublic = Boolean(obs.ip && isIPAddress(obs.ip) && !isPublicAddress(obs.ip))
       checks.push(check('route.web_probe', 'proxy', 'Внешний IP по данным Probe', route.public_ip ? 'pass' : 'unknown', route.public_ip ? 'Probe зафиксировал публичный IP-адрес.' : nonPublic ? 'Probe получил loopback-, частный или зарезервированный адрес.' : 'Probe не вернул адрес, который можно определить как публичный.', 20, Boolean(route.public_ip), probe, { observe: obs }))
@@ -34,7 +34,7 @@ export async function scanEnvironment(opts: ScanOptions, onProgress: (message: s
     }
   } else {
     onProgress('Probe не настроен. Проверки DNS, WebSocket и TLS будут отмечены как неопределённые.')
-    checks.push(unknown('route.web_probe', 'proxy', 'Публичный IP, наблюдаемый веб-страницей', 'Адрес Probe не указан. Для ограниченной проверки публичного IP можно включить резервные публичные сервисы.', 20, 'browser'))
+    checks.push(unknown('route.web_probe', 'proxy', 'Публичный IP, наблюдаемый веб-страницей', 'Адрес Probe не указан. Для ограниченной проверки публичного IP можно включить резервные публичные сервисы.', 20, 'Браузер'))
     checks.push(unknown('tls.web_probe', 'tls', 'Наблюдение TLS-отпечатка браузера', 'Адрес Probe не указан, поэтому TLS-отпечаток проверить нельзя.', 10, 'browser'))
   }
 
@@ -44,7 +44,7 @@ export async function scanEnvironment(opts: ScanOptions, onProgress: (message: s
       routes.push(route)
       checks.push(check('route.public_fallback', 'proxy', 'Публичный IP по данным общедоступного сервиса', route.public_ip ? 'pass' : 'unknown', route.public_ip ? 'Успешно через ' + route.source + ' зафиксирован внешний IP. Этот сервис не определяет регион или состояние учётной записи.' + (failures.length ? ' Предыдущие сервисы завершились неудачно: ' + failures.join('; ') : '') : 'Публичный сервис не вернул внешний IP.', 10, Boolean(route.public_ip), route.source || 'public', { route, failures }))
     } catch (err) {
-      checks.push(unknown('route.public_fallback', 'proxy', 'Публичный IP по данным общедоступного сервиса', 'Резервный публичный сервис недоступен: ' + errorText(err), 10, 'public fallback'))
+      checks.push(unknown('route.public_fallback', 'proxy', 'Публичный IP по данным общедоступного сервиса', 'Резервный публичный сервис недоступен: ' + errorText(err), 10, 'Резервный публичный сервис'))
     }
   }
 
@@ -72,7 +72,7 @@ export async function scanEnvironment(opts: ScanOptions, onProgress: (message: s
 
   onProgress('Отправка базового браузерного запроса к официальному сервису Claude.')
   checks.push(await anthropicCheck(timeoutMs))
-  checks.push(unknown('local.proxy.web_limit', 'proxy', 'Чтение системного прокси / PAC', 'Проверьте системный прокси в локальной веб- или настольной версии.', 5, 'browser limitation'))
+  checks.push(unknown('local.proxy.web_limit', 'proxy', 'Чтение системного прокси / PAC', 'Проверьте системный прокси в локальной веб- или настольной версии.', 5, 'Ограничение браузера'))
   checks.push(unknown('local.ca.web_limit', 'tls', 'Чтение системного хранилища сертификатов', 'Проверьте настройки сертификатов в локальной веб- или настольной версии.', 5, 'browser limitation'))
   checks.push(unknown('local.claude.web_limit', 'system', 'Состояние установки Claude Code', 'Проверьте установку и состояние входа в локальной веб- или настольной версии.', 5, 'browser limitation'))
 
@@ -144,7 +144,7 @@ function collectPlatform(): Record<string, unknown> {
 }
 
 function browserProfileCheck(platform: Record<string, unknown>): Check {
-  return check('browser.settings', 'system', 'Настройки браузера', 'pass', 'Считаны язык и часовой пояс, настроенные в браузере.', 0, true, 'browser Intl/Navigator', { locale: platform.locale, timezone: platform.timezone })
+  return check('browser.settings', 'system', 'Настройки браузера', 'pass', 'Считаны язык и часовой пояс, настроенные в браузере.', 0, true, 'Параметры браузера Intl/Navigator', { locale: platform.locale, timezone: platform.timezone })
 }
 
 async function createSession(probe: string): Promise<ProbeSession> {
@@ -274,7 +274,7 @@ async function anthropicCheck(timeoutMs: number): Promise<Check> {
   const started = Date.now()
   try {
     const r = await withTimeout(fetch('https://api.anthropic.com/', { mode: 'no-cors', cache: 'no-store' }), timeoutMs, 'Тайм-аут запроса к официальному сервису Claude')
-    return check('anthropic.web_access', 'network', 'Базовая доступность официального сервиса Claude', 'unknown', 'Браузер получил междоменный ответ, но HTTP-статус недоступен.', 25, true, 'api.anthropic.com no-cors', { response_type: r.type }, Date.now() - started)
+    return check('anthropic.web_access', 'network', 'Базовая доступность официального сервиса Claude', 'unknown', 'Браузер получил междоменный ответ, но HTTP-статус недоступен.', 25, true, 'api.anthropic.com (режим no-cors)', { response_type: r.type }, Date.now() - started)
   } catch (err) {
     return check('anthropic.web_access', 'network', 'Базовая доступность официального сервиса Claude', 'fail', 'Браузеру не удалось выполнить базовый запрос к api.anthropic.com ' + errorText(err), 25, true, 'api.anthropic.com no-cors', { error: errorText(err) }, Date.now() - started)
   }
