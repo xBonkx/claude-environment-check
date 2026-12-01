@@ -6,7 +6,7 @@
     "https://docs.anthropic.com/en/docs/claude-code/getting-started",
     "https://docs.anthropic.com/en/docs/claude-code/corporate-proxy"
   ],
-  "notes": "权重用于计算已有结论的检查比例。语言、时区和代码页仅记录为设备配置。",
+  "notes": "Вес используется для расчёта доли проверок с полученным результатом. Язык, часовой пояс и кодовая страница фиксируются только как параметры устройства.",
   "coverage_weights": {
     "anthropic_access": 25,
     "tls_integrity": 15,

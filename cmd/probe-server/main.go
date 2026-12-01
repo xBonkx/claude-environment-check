@@ -18,21 +18,21 @@ import (
 )
 
 func main() {
-	listen := flag.String("listen", ":8443", "HTTPS/HTTP listen address")
-	cert := flag.String("cert", "", "TLS certificate PEM")
-	key := flag.String("key", "", "TLS private key PEM")
-	dnsListen := flag.String("dns-listen", ":53", "authoritative DNS UDP/TCP address; empty disables")
-	zone := flag.String("dns-zone", "", "delegated authoritative zone")
-	answer := flag.String("dns-answer-ip", "192.0.2.1", "A record answer")
-	geoCity := flag.String("geoip-city", "", "GeoLite2 City database path")
-	geoASN := flag.String("geoip-asn", "", "GeoLite2 ASN database path")
-	secret := flag.String("secret", os.Getenv("PROBE_SECRET"), "HMAC secret (or PROBE_SECRET)")
+	listen := flag.String("listen", ":8443", "Адрес прослушивания HTTPS/HTTP")
+	cert := flag.String("cert", "", "PEM-файл TLS-сертификата")
+	key := flag.String("key", "", "PEM-файл закрытого TLS-ключа")
+	dnsListen := flag.String("dns-listen", ":53", "Адрес авторитетного DNS по UDP/TCP; пустое значение отключает DNS")
+	zone := flag.String("dns-zone", "", "Делегированная авторитетная DNS-зона")
+	answer := flag.String("dns-answer-ip", "192.0.2.1", "Ответ для записи A")
+	geoCity := flag.String("geoip-city", "", "Путь к базе GeoLite2 City")
+	geoASN := flag.String("geoip-asn", "", "Путь к базе GeoLite2 ASN")
+	secret := flag.String("secret", os.Getenv("PROBE_SECRET"), "Секрет HMAC (или PROBE_SECRET)")
 	flag.Parse()
 	secretBytes := []byte(*secret)
 	if len(secretBytes) < 32 {
 		secretBytes = make([]byte, 32)
 		_, _ = rand.Read(secretBytes)
-		fmt.Fprintln(os.Stderr, "warning: generated ephemeral probe secret:", base64.RawURLEncoding.EncodeToString(secretBytes))
+		fmt.Fprintln(os.Stderr, "предупреждение: создан временный секрет Probe:", base64.RawURLEncoding.EncodeToString(secretBytes))
 	}
 	s, err := probe.New(probe.Config{Zone: *zone, AnswerIPv4: net.ParseIP(*answer), TTL: 10 * time.Minute, Secret: secretBytes, GeoIPCityPath: *geoCity, GeoIPASNPath: *geoASN})
 	if err != nil {
@@ -59,7 +59,7 @@ func main() {
 		if *cert != "" && *key != "" {
 			e = srv.ServeTLS(probe.SniffListener(ln), *cert, *key)
 		} else {
-			fmt.Fprintln(os.Stderr, "warning: serving plain HTTP; use --cert and --key in production")
+			fmt.Fprintln(os.Stderr, "предупреждение: используется обычный HTTP; для рабочей среды укажите --cert и --key")
 			e = srv.Serve(ln)
 		}
 		if e != nil && e != http.ErrServerClosed {
@@ -73,4 +73,4 @@ func main() {
 	defer cancel()
 	_ = srv.Shutdown(shutdown)
 }
-func fatal(err error) { fmt.Fprintln(os.Stderr, "error:", err); os.Exit(1) }
+func fatal(err error) { fmt.Fprintln(os.Stderr, "ошибка:", err); os.Exit(1) }

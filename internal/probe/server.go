@@ -86,7 +86,7 @@ func New(cfg Config) (*Server, error) {
 	if cfg.GeoIPCityPath != "" {
 		db, err := geoip2.Open(cfg.GeoIPCityPath)
 		if err != nil {
-			return nil, fmt.Errorf("open GeoIP City database: %w", err)
+			return nil, fmt.Errorf("не удалось открыть базу GeoIP City: %w", err)
 		}
 		s.geoCity = db
 	}
@@ -94,7 +94,7 @@ func New(cfg Config) (*Server, error) {
 		db, err := geoip2.Open(cfg.GeoIPASNPath)
 		if err != nil {
 			_ = s.Close()
-			return nil, fmt.Errorf("open GeoIP ASN database: %w", err)
+			return nil, fmt.Errorf("не удалось открыть базу GeoIP ASN: %w", err)
 		}
 		s.geoASN = db
 	}
@@ -394,7 +394,7 @@ func (s *Server) DNSHandler() dns.Handler {
 
 func (s *Server) RunDNS(ctx context.Context, addr string) error {
 	if s.cfg.Zone == "" {
-		return errors.New("DNS zone is required")
+		return errors.New("Необходимо указать DNS-зону")
 	}
 	udp := &dns.Server{Addr: addr, Net: "udp", Handler: s.DNSHandler(), UDPSize: 1232}
 	tcp := &dns.Server{Addr: addr, Net: "tcp", Handler: s.DNSHandler()}

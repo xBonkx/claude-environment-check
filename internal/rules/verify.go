@@ -22,7 +22,7 @@ func Parse(data []byte) (Manifest, error) {
 		return m, err
 	}
 	if m.Version == "" || len(m.OfficialSources) == 0 {
-		return m, errors.New("rules manifest is missing required fields")
+		return m, errors.New("В манифесте правил отсутствуют обязательные поля")
 	}
 	return m, nil
 }
@@ -37,7 +37,7 @@ func Verify(data []byte, signatureBase64, publicKeyBase64 string) (Manifest, err
 		return Manifest{}, err
 	}
 	if len(pub) != ed25519.PublicKeySize || !ed25519.Verify(ed25519.PublicKey(pub), data, sig) {
-		return Manifest{}, errors.New("rules signature verification failed")
+		return Manifest{}, errors.New("Не удалось проверить подпись манифеста правил")
 	}
 	return Parse(data)
 }

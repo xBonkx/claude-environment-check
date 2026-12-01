@@ -2,7 +2,7 @@ package scoring
 
 import "claude-environment-check/internal/model"
 
-// Apply 只统计已有结论的检查权重。每项是否成功仍由其状态单独表示。
+// Apply учитывает вес только тех проверок, для которых получен результат. Успешность каждой проверки отдельно определяется её статусом.
 func Apply(r *model.Report) {
 	total, known := 0, 0
 	for _, check := range r.Checks {
