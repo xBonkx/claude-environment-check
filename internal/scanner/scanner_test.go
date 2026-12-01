@@ -235,7 +235,7 @@ func TestProbeFailureSurvivesSuccessfulPublicFallback(t *testing.T) {
 		return &http.Response{StatusCode: status, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
 	})}
 	r, token := inspectRoute(context.Background(), client, routeSpec{name: "direct"}, model.ScanOptions{ProbeURL: "https://bad-probe.invalid", PublicFallback: true})
-	if token != "" || r.Source != "api64.ipify.org" || r.PublicIP != "8.8.8.8" || r.GeoSource != "ipwhois.app" || !strings.Contains(r.Error, "Probe request failed") || !strings.Contains(r.Error, "public IP methods") {
+	if token != "" || r.Source != "api64.ipify.org" || r.PublicIP != "8.8.8.8" || r.GeoSource != "ipwhois.app" || !strings.Contains(r.Error, "Ошибка запроса Probe") || !strings.Contains(r.Error, "Сервисы определения публичного IP") {
 		t.Fatalf("probe failure or successful fallback lost: %+v", r)
 	}
 }
@@ -368,7 +368,7 @@ func TestProbePrivateAddressIsNotReportedAsPublicEgress(t *testing.T) {
 			if tc.wantPublic && route.PublicIP != tc.address {
 				t.Fatalf("public address was not preserved: %+v", route)
 			}
-			if !tc.wantPublic && (route.PublicIP != "" || !strings.Contains(route.Error, "non-public")) {
+			if !tc.wantPublic && (route.PublicIP != "" || !strings.Contains(route.Error, "непубличный")) {
 				t.Fatalf("private address reported as public: %+v", route)
 			}
 		})

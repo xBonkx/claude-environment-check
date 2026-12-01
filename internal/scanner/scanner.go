@@ -293,10 +293,10 @@ func inspectRoute(ctx context.Context, client *http.Client, spec routeSpec, opts
 			} else {
 				// A probe on localhost or a private network can test its own
 				// connection but cannot observe the public egress address.
-				r.Error = "Probe observed a non-public or invalid address; public egress is unknown"
+				r.Error = "Probe обнаружил непубличный или некорректный адрес; внешний IP неизвестен"
 			}
 		} else {
-			r.Error = "Probe request failed: " + redact.Text(err.Error())
+			r.Error = "Ошибка запроса Probe: " + redact.Text(err.Error())
 		}
 	}
 	if r.PublicIP == "" && opts.PublicFallback {
@@ -305,7 +305,7 @@ func inspectRoute(ctx context.Context, client *http.Client, spec routeSpec, opts
 			r.Source = obs.Source
 			r.EgressProxy = proxyForTarget(spec, obs.Endpoint)
 			if len(obs.Attempts) > 0 {
-				fallbackDetails := "public IP methods: " + strings.Join(obs.Attempts, "; ")
+				fallbackDetails := "Сервисы определения публичного IP: " + strings.Join(obs.Attempts, "; ")
 				if r.Error != "" {
 					r.Error += "; " + fallbackDetails
 				} else {
@@ -314,7 +314,7 @@ func inspectRoute(ctx context.Context, client *http.Client, spec routeSpec, opts
 			}
 			applyPublicGeo(ctx, client, &r)
 		} else if len(obs.Attempts) > 0 {
-			fallbackError := "Public egress observation unavailable: " + redact.Text(strings.Join(obs.Attempts, "; "))
+			fallbackError := "Не удалось определить внешний IP: " + redact.Text(strings.Join(obs.Attempts, "; "))
 			if r.Error != "" {
 				r.Error += "; " + fallbackError
 			} else {
@@ -324,7 +324,7 @@ func inspectRoute(ctx context.Context, client *http.Client, spec routeSpec, opts
 	}
 	if r.PublicIP == "" {
 		if r.Error == "" {
-			r.Error = "Public egress observation unavailable"
+			r.Error = "Не удалось определить внешний IP"
 		}
 	}
 	r.LatencyMS = time.Since(start).Milliseconds()
@@ -381,7 +381,7 @@ func observePublicIP(ctx context.Context, client *http.Client) publicIPObservati
 	obs := publicIPObservation{}
 	for _, svc := range services {
 		if ctx.Err() != nil {
-			obs.Attempts = append(obs.Attempts, "Remaining IP services not attempted: scan deadline or cancellation")
+			obs.Attempts = append(obs.Attempts, "Оставшиеся сервисы IP не проверены: тайм-аут или отмена")
 			break
 		}
 		ip, err := fetchPublicIP(ctx, client, svc.url, svc.json)
@@ -417,7 +417,7 @@ func fetchPublicIP(ctx context.Context, client *http.Client, endpoint string, is
 			return "", err
 		}
 		if !isPublicObservation(strings.TrimSpace(v.IP)) {
-			return "", errors.New("non-public or invalid IP in response")
+			return "", errors.New("В ответе непубличный или некорректный IP")
 		}
 		return strings.TrimSpace(v.IP), nil
 	}
@@ -427,7 +427,7 @@ func fetchPublicIP(ctx context.Context, client *http.Client, endpoint string, is
 	}
 	ip := strings.TrimSpace(string(body))
 	if !isPublicObservation(ip) {
-		return "", errors.New("non-public or invalid IP in response")
+		return "", errors.New("В ответе непубличный или некорректный IP")
 	}
 	return ip, nil
 }
@@ -441,7 +441,7 @@ func probeObserve(ctx context.Context, client *http.Client, base string) (probeO
 	base = strings.TrimRight(base, "/")
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/session", bytes.NewReader([]byte(`{}`)))
 	if err != nil || req.URL.Host == "" || (req.URL.Scheme != "http" && req.URL.Scheme != "https") {
-		return probeObservation{}, errors.New("invalid probe URL: expected an absolute HTTP(S) URL")
+		return probeObservation{}, errors.New("Некорректный URL Probe: требуется абсолютный адрес HTTP(S)")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := client.Do(req)
@@ -450,13 +450,13 @@ func probeObserve(ctx context.Context, client *http.Client, base string) (probeO
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode/100 != 2 {
-		return probeObservation{}, fmt.Errorf("probe session: HTTP %d", resp.StatusCode)
+		return probeObservation{}, fmt.Errorf("Сеанс Probe: HTTP %d", resp.StatusCode)
 	}
 	var session struct {
 		Token string `json:"token"`
 	}
 	if json.NewDecoder(io.LimitReader(resp.Body, 65536)).Decode(&session) != nil || session.Token == "" {
-		return probeObservation{}, errors.New("invalid probe session")
+		return probeObservation{}, errors.New("Некорректный сеанс Probe")
 	}
 	req, _ = http.NewRequestWithContext(ctx, http.MethodGet, base+"/v1/observe?session="+url.QueryEscape(session.Token), nil)
 	resp, err = client.Do(req)
@@ -465,7 +465,7 @@ func probeObserve(ctx context.Context, client *http.Client, base string) (probeO
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode/100 != 2 {
-		return probeObservation{}, fmt.Errorf("probe observe: HTTP %d", resp.StatusCode)
+		return probeObservation{}, fmt.Errorf("Наблюдение Probe: HTTP %d", resp.StatusCode)
 	}
 	var out struct {
 		IP, Country, CountryCode, ASN, Organization string
@@ -485,7 +485,7 @@ func applyPublicGeo(ctx context.Context, client *http.Client, r *model.Route) {
 	var failed []string
 	for _, provider := range providers {
 		if ctx.Err() != nil {
-			failed = append(failed, "remaining providers not attempted: timeout or cancellation")
+			failed = append(failed, "Оставшиеся провайдеры не проверены: тайм-аут или отмена")
 			break
 		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, provider.endpoint+url.PathEscape(r.PublicIP), nil)
@@ -559,7 +559,7 @@ func inspectAnthropic(ctx context.Context, client *http.Client, route string) (m
 	for _, ep := range endpoints {
 		if ctx.Err() != nil {
 			unknown++
-			attempts[ep.name] = map[string]any{"target": ep.url, "not_attempted": true, "reason": "deadline or cancellation"}
+			attempts[ep.name] = map[string]any{"target": ep.url, "not_attempted": true, "reason": "Тайм-аут или отмена"}
 			continue
 		}
 		req, _ := http.NewRequestWithContext(ctx, ep.method, ep.url, nil)
@@ -670,7 +670,7 @@ func inspectWebSocket(ctx context.Context, spec routeSpec, timeout time.Duration
 		if err == nil {
 			item["ok"] = true
 			item["status"] = http.StatusSwitchingProtocols
-			c := model.Check{ID: "websocket.access." + spec.name, Category: "websocket", Title: "WebSocket через " + spec.name, Weight: 10, Observed: true, Source: "Собственный Probe", DurationMS: time.Since(start).Milliseconds(), Status: model.Pass, Evidence: map[string]any{"probe_observed": true, "proxy": item["proxy"], "attempts": attempts}}
+			c := model.Check{ID: "websocket.access." + spec.name, Category: "websocket", Title: "WebSocket через " + spec.name, Weight: 10, Observed: true, Source: "self-hosted probe", DurationMS: time.Since(start).Milliseconds(), Status: model.Pass, Evidence: map[string]any{"probe_observed": true, "proxy": item["proxy"], "attempts": attempts}}
 			if isPublicObservation(ip) {
 				c.Evidence["observed_ip"] = ip
 				c.Summary = "Probe установил WebSocket-соединение и увидел внешний IP; это не доказывает, что Claude использует тот же маршрут"
@@ -739,7 +739,7 @@ func inspectWebSocket(ctx context.Context, spec routeSpec, timeout time.Duration
 func probeWSEndpoint(base string) (string, error) {
 	u, err := url.Parse(base)
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
-		return "", errors.New("invalid probe URL")
+		return "", errors.New("Некорректный URL Probe")
 	}
 	if u.Scheme == "https" {
 		u.Scheme = "wss"
@@ -907,19 +907,19 @@ func classifyEgressIP(r model.Route) (string, []string) {
 	text := strings.ToLower(strings.Join([]string{r.ASN, r.Organization, r.Source}, " "))
 	var reasons []string
 	if r.CountryCode == "" || strings.TrimSpace(r.Organization+r.ASN) == "" {
-		return "unknown", []string{"ASN/organization data is missing"}
+		return "unknown", []string{"Отсутствуют данные об ASN или организации"}
 	}
 	if containsAny(text, datacenterIPMarkers()) {
 		return "hosting_indicator", []string{"В названии организации есть ключевое слово, связанное с хостингом или сетевым оператором; это не доказывает тип IP."}
 	}
 	if containsAny(text, residentialISPMarkers()) {
-		reasons = append(reasons, "ASN/organization looks like a consumer ISP or telecom access network")
+		reasons = append(reasons, "ASN или название организации указывает на возможную сеть потребительского оператора связи")
 		if r.Proxy != "" {
-			reasons = append(reasons, "traffic is routed through a configured proxy; static assignment is not independently proven")
+			reasons = append(reasons, "Трафик проходит через настроенный прокси; статическое назначение адреса не подтверждено независимой проверкой")
 		}
 		return "consumer_isp_indicator", reasons
 	}
-	return "unknown", []string{"Organization name has no recognized keyword; IP type is unknown"}
+	return "unknown", []string{"В названии организации нет известных признаков; тип IP неизвестен"}
 }
 
 func containsAny(s string, markers []string) bool {

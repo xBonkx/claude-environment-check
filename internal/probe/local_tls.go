@@ -19,8 +19,8 @@ type LocalTLSResult struct {
 }
 
 var (
-	ErrLocalTLSInvalidHello = errors.New("本机连接未提供可解析的 TLS ClientHello")
-	ErrLocalTLSClosed       = errors.New("本机 TLS 观察已关闭")
+	ErrLocalTLSInvalidHello = errors.New("Локальное соединение не предоставило корректный TLS ClientHello")
+	ErrLocalTLSClosed       = errors.New("Локальное наблюдение TLS закрыто")
 )
 
 const (
@@ -45,7 +45,7 @@ type LocalTLSCapture struct {
 // The capture ends on the first valid hello, cancellation, or an 8-second limit.
 func StartLocalTLSCapture(parent context.Context) (*LocalTLSCapture, error) {
 	if parent == nil {
-		return nil, errors.New("TLS 捕获需要上下文")
+		return nil, errors.New("Для захвата TLS требуется контекст")
 	}
 	if err := parent.Err(); err != nil {
 		return nil, err
