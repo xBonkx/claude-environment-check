@@ -5,7 +5,7 @@ import './workspace.css'
 
 type Format='json'|'html'
 type Saver=(format:Format,content:string)=>Promise<string>
-const routeText:Record<string,string>={direct:'Прямое соединение',environment:'Прокси из переменных окружения','windows-system':'Системный прокси Windows',system:'Системный DNS'}
+const routeText:Record<string,string>={'browser-probe':'Браузер через Probe',direct:'Прямое соединение',environment:'Прокси из переменных окружения','windows-system':'Системный прокси Windows',system:'Системный DNS'}
 const observationText:Record<string,string>={ok:'Завершено',failed:'Ошибка',not_observed:'Не обнаружено',proxy_side:'Разрешено через прокси',reused:'Использовано существующее соединение',pending:'Не завершено',answered:'Есть записи',no_records:'Нет записей',timeout:'Тайм-аут',error:'Ошибка',not_run:'Не запускалось',overlap:'Есть совпадающие записи',different:'Записи различаются',unavailable:'Невозможно сравнить',authentication_required:'Требуется аутентификация',forbidden:'Доступ запрещён',not_found:'Ресурс не найден',rate_or_quota_limit:'Ограничение частоты запросов или квоты',legal_restriction:'Недоступно по юридическим причинам',overloaded:'Сервис перегружен',redirect:'Перенаправление',server_error:'Ошибка сервера',client_error:'Ошибка запроса',billing_required:'Проблема с оплатой или выставлением счёта',payload_too_large:'Слишком большой запрос',upstream_timeout:'Тайм-аут обработки на сервере'}
 const stageText:Record<string,string>={dns:'Разрешение DNS',tcp:'TCP-соединение',proxy_tls:'TLS-рукопожатие с прокси',tls:'TLS-рукопожатие',first_byte:'Первый байт',http:'HTTP',proxy:'Прокси'}
 const str=(v:unknown)=>typeof v==='string'||typeof v==='number'?String(v):''

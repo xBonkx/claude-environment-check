@@ -163,7 +163,7 @@ function RouteFlow({report,t}:{report:Report;t:Copy}){
  const checks=array<Check>(report.checks)
  return <>
   <div className="device-grid">{routes.map((route,index)=><div className="device-signal" key={route.name+'-'+index}>
-   <b>{route.name==='direct'?'Прямое соединение':route.name==='environment'?'Прокси из переменных окружения':route.name==='windows-system'?'Системный прокси Windows':String(route.name||t.routeUnknown)}</b>
+   <b>{route.name==='browser-probe'?'Браузер через Probe':route.name==='direct'?'Прямое соединение':route.name==='environment'?'Прокси из переменных окружения':route.name==='windows-system'?'Системный прокси Windows':String(route.name||t.routeUnknown)}</b>
    <span>{'Прокси, выбранный для Anthropic: '}{route.proxy?maskShort(String(route.proxy)):'Прокси не обнаружен'}</span>
    <span>{'Прокси для проверки внешнего IP: '}{route.egress_proxy?maskShort(String(route.egress_proxy)):'Прямое соединение или не определено'}</span>
    <span>{'Адрес, полученный при проверке: '}{route.public_ip?String(route.public_ip)+(route.country_code?' · '+String(route.country_code):''):t.routeUnknown}</span>
