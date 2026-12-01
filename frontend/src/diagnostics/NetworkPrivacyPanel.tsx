@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
 import type {Report} from '../types'
+import {api,type ProxyProbeResult} from '../api'
 
 const names:Record<string,string>={direct:'Прямое соединение',environment:'Прокси из окружения','windows-system':'Системный прокси Windows'}
 const statuses:Record<string,string>={pass:'Проверено',warn:'Есть замечания',fail:'Ошибка',unknown:'Не определено'}
@@ -11,6 +12,12 @@ function clock(time:Date,zone?:string){
 
 export function NetworkPrivacyPanel({report,saved}:{report:Report|null;saved:boolean}){
  const [now,setNow]=useState(()=>new Date())
+ const [proxy,setProxy]=useState(''),[testing,setTesting]=useState(false),[proxyError,setProxyError]=useState(''),[proxyResults,setProxyResults]=useState<ProxyProbeResult[]>([])
+ async function testProxy(){
+  if(testing||!proxy.trim())return
+  setTesting(true);setProxyError('');setProxyResults([])
+  try {setProxyResults(await api.testProxy(proxy.trim()))} catch(e) {setProxyError(e instanceof Error?e.message:String(e))} finally {setTesting(false)}
+ }
  useEffect(()=>{const timer=window.setInterval(()=>setNow(new Date()),1000);return()=>window.clearInterval(timer)},[])
  const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone
  const desktop=report?.checks.find(c=>c.id==='desktop.presence')
@@ -22,6 +29,12 @@ export function NetworkPrivacyPanel({report,saved}:{report:Report|null;saved:boo
    <div className="device-signal"><b>Местные часы Windows</b><strong className="network-clock">{clock(now)}</strong><small>{localZone||'Часовой пояс неизвестен'}</small></div>
    <div className="device-signal"><b>Claude Desktop</b><span>{desktop?.summary||'Наличие приложения ещё не проверено'}</span><small>Проверяются имена процессов и стандартные пути, а не трафик.</small></div>
   </div>
+  <h3>Проверка отдельного прокси — Codex и Claude</h3>
+  <p className="panel-hint">Проверьте существующий разрешённый HTTP(S) или SOCKS5-прокси. Запросы к четырём сервисам выполняются без API-ключа, без входа в аккаунт и без прямого резервного маршрута. Это не проверка трафика Codex или Claude Desktop.</p>
+  <div className="proxy-probe-form"><label>Адрес прокси<input value={proxy} disabled={testing} onChange={e=>{setProxy(e.target.value);setProxyResults([]);setProxyError('')}} placeholder="http://127.0.0.1:8080" autoComplete="off" spellCheck={false}/></label><button type="button" className="primary" disabled={testing||!proxy.trim()} onClick={()=>void testProxy()}>{testing?'Проверяем…':'Проверить прокси'}</button></div>
+  {proxyError&&<p role="alert" className="error">{proxyError}</p>}
+  {proxyResults.length>0&&<div className="device-grid" aria-live="polite">{proxyResults.map(row=><div className="device-signal" key={row.host}><b>{row.host}</b><span>{row.outcome==='http_response'?'Ответ HTTP '+row.http_status:row.outcome==='timeout'?'Истекло время ожидания':'Не удалось подключиться'}</span><small>{row.tls_ok?'TLS проверен':'TLS не подтверждён'} · {row.duration_ms} мс</small></div>)}</div>}
+  {proxyResults.length>0&&<p className="panel-hint">Ответ HTTP не подтверждает вход в аккаунт или доступ к моделям. Ошибка может возникнуть на самом прокси, при DNS или TLS.</p>}
   <h3>Наблюдения по маршрутам</h3>
   {saved&&<p>В обезличенном сохранённом отчёте IP и локальные параметры не сохраняются. Для подробностей выполните новую диагностику.</p>}
   {!saved&&!report&&<p>Нажмите «Начать проверку», чтобы получить сетевые наблюдения.</p>}
