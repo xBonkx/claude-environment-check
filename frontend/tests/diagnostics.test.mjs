@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { inspectDesktopLog, maxLogBytes } from '../src/diagnostics/desktopLog.ts'
 import { openReport, parseError, project, reportHTML, responseExplanation } from '../src/diagnostics/report.ts'
 
 const secrets=['sk-ant-secret-fixture','192.168.99.77','internal-host.example','C:\\Users\\private-fixture','line-private']
@@ -122,4 +123,23 @@ test('Офлайн-отчёт сначала показывает счётчик
  assert.deepEqual(report.checks[0].evidence,{desktop_process_checked:true,desktop_process_found:true,desktop_file_checked:false,desktop_file_found:false})
  assert.equal(openReport(JSON.stringify(report)).checks[0].id,'desktop.presence')
  assert.ok(!JSON.stringify(report).includes(privateText))
+})
+
+
+test('Журнал Claude Desktop: только фиксированные категории и число совпавших строк',()=>{
+ const raw=[privateText+' net::ERR_NAME_NOT_RESOLVED', 'ERR_NAME_NOT_RESOLVED ERR_CONNECTION_RESET', 'ERR_CONNECTION_RESET ERR_CONNECTION_RESET', 'ERR_CERT_AUTHORITY_INVALID', 'ERR_PROXY_CONNECTION_FAILED', 'unrelatedERR_TIMED_OUT', '', 'обычная запись'].join('\n')
+ const result=inspectDesktopLog(raw)
+ assert.equal(result.lineCount,7);assert.equal(result.matchedLines,5)
+ const counts=Object.fromEntries(result.findings.map(item=>[item.id,item.count]))
+ assert.deepEqual(counts,{dns:2,reset:2,proxy:1,certificate:1})
+ for(const secret of secrets)assert.ok(!JSON.stringify(result).includes(secret))
+ assert.deepEqual(inspectDesktopLog('HTTP 403\\n'+privateText).findings,[])
+ assert.throws(()=>inspectDesktopLog('я'.repeat(maxLogBytes)))
+ assert.throws(()=>inspectDesktopLog('x'.repeat(maxLogBytes+1)))
+})
+test('Основные HTTP-ошибки объясняются без вывода о состоянии аккаунта',()=>{
+ assert.match(responseExplanation(401),/аутентификац/)
+ assert.match(responseExplanation(403),/нельзя установить/)
+ assert.match(responseExplanation(451),/юридическом ограничении/)
+ assert.match(responseExplanation(503),/промежуточный шлюз/)
 })

@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { checkName, obj, parseError, project, openReport, reportHTML, responseExplanation, statusNames, type Bag, type ErrorObservation, type SafeReport } from './report'
 import { references, verifiedOn } from './references'
+import { DesktopLogPanel } from './DesktopLogPanel'
 import './workspace.css'
 
 type Format='json'|'html'
@@ -137,6 +138,7 @@ export function DiagnosticWorkspace({report,save,openFile,loaded,setLoaded}:{rep
   </details>})}</>}
   <details className="diag-paste"><summary>Импортировать сообщение об ошибке</summary><label>Вставьте сообщение об ошибке Claude<textarea ref={text} maxLength={65536} autoComplete="off" spellCheck={false} placeholder="HTTP-статус, JSON-ошибка или событие SSE без личных данных"/></label><button onClick={parse}>Разобрать ошибку</button></details>
   {parsed&&<Imported value={parsed}/>}
+  <DesktopLogPanel/>
   {hasReport&&<div className="diag-actions"><button onClick={()=>void exportFile('json')}>Экспорт JSON</button><button onClick={()=>void exportFile('html')}>Экспорт HTML</button></div>}
   <Catalog/>{notice&&<p role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
  </section>
