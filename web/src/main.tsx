@@ -109,7 +109,7 @@ function App() {
     </main>
     <footer><span>Claude Проверка среды</span><nav aria-label="Полезные ссылки">
       <a href="https://code.claude.com/docs/" target="_blank" rel="noreferrer">Официальная документация</a>
-      <a href="https://github.com/TZZ520/claude-environment-check/releases" target="_blank" rel="noreferrer">Скачать локальную версию</a>
+      <a href="https://github.com/xBonkx/claude-environment-check/releases" target="_blank" rel="noreferrer">Скачать локальную версию</a>
     </nav></footer>
   </div>
 }

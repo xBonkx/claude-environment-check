@@ -76,7 +76,7 @@ function Imported({value}:{value:ErrorObservation}) {
  {value.stop_reason==='refusal'&&<p>Модель отклонила этот запрос (stop_reason = refusal). <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback" target="_blank" rel="noreferrer">Описание причин остановки в официальной документации</a></p>}
  {explanation&&<p>{explanation}</p>}
  {typeof value.should_retry==='boolean'&&<p>x-should-retry　{value.should_retry?'Сервис рекомендует повторить запрос':'Сервис рекомендует не повторять запрос'}</p>}
- {(value.error_type||value.status_code||value.stream_error)&&<a href="https://platform.claude.com/docs/en/api/errors" target="_blank" rel="noreferrer">Claude API Описание ошибок</a>}
+ {(value.error_type||value.status_code||value.stream_error)&&<a href="https://platform.claude.com/docs/en/api/errors" target="_blank" rel="noreferrer">Описание ошибок Claude API</a>}
  {value.account_notice&&<p>{value.account_notice==='account_disabled'?'В импортированном сообщении упоминается блокировка учётной записи. Войдите в затронутую учётную запись, чтобы подать апелляцию.':'В импортированном сообщении упоминается приостановка организации. Войдите в систему и выберите Request a review для соответствующей организации.'} <a href="https://support.claude.com/en/articles/8241253-safeguards-warnings-and-appeals" target="_blank" rel="noreferrer">Официальная инструкция по обжалованию</a></p>}</div>
 }
 export function DiagnosticWorkspace({report,save,openFile,loaded,setLoaded}:{report:unknown;save?:Saver;openFile?:()=>Promise<string>;loaded:SafeReport|null;setLoaded:(r:SafeReport|null)=>void}){
@@ -130,7 +130,7 @@ export function DiagnosticWorkspace({report,save,openFile,loaded,setLoaded}:{rep
   {sorted.map((c,i)=>{const status=str(c.status), title=checkName(str(c.id)), skipped=c.observed===false&&c.status==='unknown';return <details className={'diag-item '+status} key={str(c.id)+i}><summary><span>{title==='Другие проверки'?(str(c.title)||title):title}</span><b>{skipped?'Нет данных / не запускалось':statusNames[status]??'Не определено'}</b></summary>
    {c.summary?<p>{str(c.summary)}</p>:null}{c.duration_ms!==undefined&&<small>Время　{ms(c.duration_ms)}</small>}{c.id==='network.certificates'?<CertificateEvidence data={obj(c.evidence)}/>:<Evidence data={obj(c.evidence)}/>}
   </details>})}</>}
-  <details className="diag-paste"><summary>Импортировать сообщение об ошибке</summary><label>Вставьте сообщение об ошибке Claude<textarea ref={text} maxLength={65536} autoComplete="off" spellCheck={false} placeholder="HTTP HTTP-статус, JSON-ошибка или очищенное от личных данных событие SSE"/></label><button onClick={parse}>Разобрать ошибку</button></details>
+  <details className="diag-paste"><summary>Импортировать сообщение об ошибке</summary><label>Вставьте сообщение об ошибке Claude<textarea ref={text} maxLength={65536} autoComplete="off" spellCheck={false} placeholder="HTTP-статус, JSON-ошибка или событие SSE без личных данных"/></label><button onClick={parse}>Разобрать ошибку</button></details>
   {parsed&&<Imported value={parsed}/>}
   {hasReport&&<div className="diag-actions"><button onClick={()=>void exportFile('json')}>Экспорт JSON</button><button onClick={()=>void exportFile('html')}>Экспорт HTML</button></div>}
   <Catalog/>{notice&&<p role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
