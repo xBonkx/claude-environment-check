@@ -152,3 +152,10 @@ footer { border-top: 1px solid var(--line); padding: 12px max(20px,calc((100% - 
   .score-grid, .two-column { grid-template-columns: 1fr; }
   .panel { padding: 14px; }
 }
+
+.network-nav { margin: 14px 0; flex-wrap: wrap; }
+.network-nav button { padding: .6rem .85rem; font-size: 13px; }
+.network-clock { font-size: 22px; font-variant-numeric: tabular-nums; }
+.network-route { margin: 8px 0; }
+.network-check { display: grid; grid-template-columns: 1fr auto; gap: 6px; border-bottom: 1px solid var(--line); padding: 10px 0; font-size: 13px; }
+.network-check small { grid-column: 1 / -1; color: var(--muted); }

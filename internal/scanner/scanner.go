@@ -506,6 +506,7 @@ func applyPublicGeo(ctx context.Context, client *http.Client, r *model.Route) {
 			Success     *bool           `json:"success"`
 			Country     string          `json:"country"`
 			CountryCode string          `json:"country_code"`
+			Timezone json.RawMessage `json:"timezone"`
 			ASN         json.RawMessage `json:"asn"`
 			Org         string          `json:"org"`
 			ISP         string          `json:"isp"`
@@ -534,6 +535,7 @@ func applyPublicGeo(ctx context.Context, client *http.Client, r *model.Route) {
 			continue
 		}
 		r.Country, r.CountryCode, r.ASN, r.Organization = v.Country, v.CountryCode, asnText, organization
+		r.GeoTimezone = publicGeoTimezone(v.Timezone)
 		r.GeoSource = provider.name
 		r.GeoError = strings.Join(failed, "; ")
 		return

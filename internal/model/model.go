@@ -39,6 +39,7 @@ type Route struct {
 	ASN              string         `json:"asn,omitempty"`
 	Organization     string         `json:"organization,omitempty"`
 	GeoSource        string         `json:"geo_source,omitempty"`
+	GeoTimezone      string         `json:"geo_timezone,omitempty"`
 	GeoError         string         `json:"geo_error,omitempty"`
 	Source           string         `json:"source,omitempty"`
 	HTTPStatus       int            `json:"http_status,omitempty"`
