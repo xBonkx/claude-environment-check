@@ -22,7 +22,7 @@ export async function scanEnvironment(opts: ScanOptions, onProgress: (message: s
       onProgress('Создание сеанса Probe и проверка внешнего адреса браузера.')
       session = await withTimeout(createSession(probe), timeoutMs, 'Истекло время ожидания сеанса Probe')
       const obs = await withTimeout(observeProbe(probe, session.token), timeoutMs, 'Истекло время ожидания проверки внешнего адреса через Probe')
-      const route = routeFromObserve(obs, 'Браузер через Probe', probe)
+      const route = routeFromObserve(obs, 'browser-probe', probe)
       routes.push(route)
       const nonPublic = Boolean(obs.ip && isIPAddress(obs.ip) && !isPublicAddress(obs.ip))
       checks.push(check('route.web_probe', 'proxy', 'Внешний IP по данным Probe', route.public_ip ? 'pass' : 'unknown', route.public_ip ? 'Probe зафиксировал публичный IP-адрес.' : nonPublic ? 'Probe получил loopback-, частный или зарезервированный адрес.' : 'Probe не вернул адрес, который можно определить как публичный.', 20, Boolean(route.public_ip), probe, { observe: obs }))
@@ -35,7 +35,7 @@ export async function scanEnvironment(opts: ScanOptions, onProgress: (message: s
   } else {
     onProgress('Probe не настроен. Проверки DNS, WebSocket и TLS будут отмечены как неопределённые.')
     checks.push(unknown('route.web_probe', 'proxy', 'Публичный IP, наблюдаемый веб-страницей', 'Адрес Probe не указан. Для ограниченной проверки публичного IP можно включить резервные публичные сервисы.', 20, 'Браузер'))
-    checks.push(unknown('tls.web_probe', 'tls', 'Наблюдение TLS-отпечатка браузера', 'Адрес Probe не указан, поэтому TLS-отпечаток проверить нельзя.', 10, 'browser'))
+    checks.push(unknown('tls.web_probe', 'tls', 'Наблюдение TLS-отпечатка браузера', 'Адрес Probe не указан, поэтому TLS-отпечаток проверить нельзя.', 10, 'Браузер'))
   }
 
   if (!routes.some(route => route.public_ip) && opts.public_fallback) {
@@ -62,8 +62,8 @@ export async function scanEnvironment(opts: ScanOptions, onProgress: (message: s
     }
     checks.push(await dnsCheck(probe, session, timeoutMs))
   } else {
-    checks.push(unknown('websocket.web_probe', 'websocket', 'Внешний IP по WebSocket', 'Адрес Probe не указан, сравнить внешний IP для WebSocket нельзя.', 10, 'browser'))
-    checks.push(unknown('dns.web_probe', 'dns', 'Наблюдение DNS-маршрута', 'Адрес Probe не указан, поэтому внешний адрес DNS-резолвера не наблюдается.', 10, 'browser'))
+    checks.push(unknown('websocket.web_probe', 'websocket', 'Внешний IP по WebSocket', 'Адрес Probe не указан, сравнить внешний IP для WebSocket нельзя.', 10, 'Браузер'))
+    checks.push(unknown('dns.web_probe', 'dns', 'Наблюдение DNS-маршрута', 'Адрес Probe не указан, поэтому внешний адрес DNS-резолвера не наблюдается.', 10, 'Браузер'))
     if (opts.public_fallback) {
       onProgress('Проверка WebSocket-рукопожатия с публичным сервисом Postman.')
       checks.push(await publicWebSocketCheck(timeoutMs))
@@ -73,8 +73,8 @@ export async function scanEnvironment(opts: ScanOptions, onProgress: (message: s
   onProgress('Отправка базового браузерного запроса к официальному сервису Claude.')
   checks.push(await anthropicCheck(timeoutMs))
   checks.push(unknown('local.proxy.web_limit', 'proxy', 'Чтение системного прокси / PAC', 'Проверьте системный прокси в локальной веб- или настольной версии.', 5, 'Ограничение браузера'))
-  checks.push(unknown('local.ca.web_limit', 'tls', 'Чтение системного хранилища сертификатов', 'Проверьте настройки сертификатов в локальной веб- или настольной версии.', 5, 'browser limitation'))
-  checks.push(unknown('local.claude.web_limit', 'system', 'Состояние установки Claude Code', 'Проверьте установку и состояние входа в локальной веб- или настольной версии.', 5, 'browser limitation'))
+  checks.push(unknown('local.ca.web_limit', 'tls', 'Чтение системного хранилища сертификатов', 'Проверьте настройки сертификатов в локальной веб- или настольной версии.', 5, 'Ограничение браузера'))
+  checks.push(unknown('local.claude.web_limit', 'system', 'Состояние установки Claude Code', 'Проверьте установку и состояние входа в локальной веб- или настольной версии.', 5, 'Ограничение браузера'))
 
   const limitations = ['Системный прокси, системные сертификаты и состояние входа в CLI можно проверить в локальной версии.']
   const recommendations = checks.some(item => item.status === 'fail' || item.status === 'warn')
@@ -276,14 +276,14 @@ async function anthropicCheck(timeoutMs: number): Promise<Check> {
     const r = await withTimeout(fetch('https://api.anthropic.com/', { mode: 'no-cors', cache: 'no-store' }), timeoutMs, 'Тайм-аут запроса к официальному сервису Claude')
     return check('anthropic.web_access', 'network', 'Базовая доступность официального сервиса Claude', 'unknown', 'Браузер получил междоменный ответ, но HTTP-статус недоступен.', 25, true, 'api.anthropic.com (режим no-cors)', { response_type: r.type }, Date.now() - started)
   } catch (err) {
-    return check('anthropic.web_access', 'network', 'Базовая доступность официального сервиса Claude', 'fail', 'Браузеру не удалось выполнить базовый запрос к api.anthropic.com ' + errorText(err), 25, true, 'api.anthropic.com no-cors', { error: errorText(err) }, Date.now() - started)
+    return check('anthropic.web_access', 'network', 'Базовая доступность официального сервиса Claude', 'fail', 'Браузеру не удалось выполнить базовый запрос к api.anthropic.com ' + errorText(err), 25, true, 'api.anthropic.com (режим no-cors)', { error: errorText(err) }, Date.now() - started)
   }
 }
 
 function ipTypeCheck(route?: Route): Check {
-  if (!route?.public_ip) return unknown('egress.ip_type', 'proxy', 'Тип текущего внешнего IP', 'Публичный внешний IP не определён, поэтому его тип установить нельзя.', 15, 'browser')
+  if (!route?.public_ip) return unknown('egress.ip_type', 'proxy', 'Тип текущего внешнего IP', 'Публичный внешний IP не определён, поэтому его тип установить нельзя.', 15, 'Браузер')
   const cls = classifyIP([route.organization, route.asn].join(' '))
-  return check('egress.ip_type', 'proxy', 'Признаки типа сети оператора', 'unknown', 'Сведения о принадлежности внешнего IP записаны, тип выделения адреса неизвестен.', 15, true, route.source || 'browser', { route, classification: cls })
+  return check('egress.ip_type', 'proxy', 'Признаки типа сети оператора', 'unknown', 'Сведения о принадлежности внешнего IP записаны, тип выделения адреса неизвестен.', 15, true, route.source || 'Браузер', { route, classification: cls })
 }
 
 function classifyIP(s: string): { category: string; reason: string } {
@@ -313,5 +313,5 @@ function asn(v: unknown) { return v ? (String(v).startsWith('AS') ? String(v) : 
 function offset() { const m = -new Date().getTimezoneOffset(); const s = m >= 0 ? '+' : '-'; const a = Math.abs(m); return s + String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0') }
 function clamp(v: number) { return Math.max(0, Math.min(100, Math.round(v))) }
 function browserOS() { const u = navigator.userAgent; if (/Windows/i.test(u)) return 'Браузер Windows'; if (/Mac/i.test(u)) return 'Браузер macOS'; if (/Linux/i.test(u)) return 'Браузер Linux'; if (/Android/i.test(u)) return 'Браузер Android'; if (/iPhone|iPad/i.test(u)) return 'Браузер iOS'; return 'Неизвестная платформа браузера' }
-function browserArch() { const u = navigator.userAgent.toLowerCase(); if (u.includes('arm64') || u.includes('aarch64')) return 'arm64'; if (u.includes('win64') || u.includes('x86_64') || u.includes('wow64')) return 'amd64'; return 'browser-managed' }
-function browserName() { const u = navigator.userAgent; if (/Edg\//.test(u)) return 'Edge'; if (/Chrome\//.test(u)) return 'Chrome/Chromium'; if (/Firefox\//.test(u)) return 'Firefox'; if (/Safari\//.test(u)) return 'Safari'; return 'Unknown' }
+function browserArch() { const u = navigator.userAgent.toLowerCase(); if (u.includes('arm64') || u.includes('aarch64')) return 'arm64'; if (u.includes('win64') || u.includes('x86_64') || u.includes('wow64')) return 'amd64'; return 'определяется браузером' }
+function browserName() { const u = navigator.userAgent; if (/Edg\//.test(u)) return 'Edge'; if (/Chrome\//.test(u)) return 'Chrome/Chromium'; if (/Firefox\//.test(u)) return 'Firefox'; if (/Safari\//.test(u)) return 'Safari'; return 'Неизвестно' }
