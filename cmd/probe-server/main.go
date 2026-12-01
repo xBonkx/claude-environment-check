@@ -44,7 +44,7 @@ func main() {
 	if *dnsListen != "" && *zone != "" {
 		go func() {
 			if err := s.RunDNS(ctx, *dnsListen); err != nil {
-				fmt.Fprintln(os.Stderr, "DNS:", err)
+				fmt.Fprintln(os.Stderr, "Ошибка DNS:", err)
 				stop()
 			}
 		}()
@@ -67,7 +67,7 @@ func main() {
 			stop()
 		}
 	}()
-	fmt.Printf("probe listening on %s (DNS zone %q)\n", *listen, strings.TrimSpace(*zone))
+	fmt.Printf("Probe прослушивает %s (DNS-зона %q)\n", *listen, strings.TrimSpace(*zone))
 	<-ctx.Done()
 	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
