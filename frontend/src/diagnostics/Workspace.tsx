@@ -22,7 +22,7 @@ function download(format:Format, content:string) {
 }
 function DNSMatrix({rows}:{rows:unknown[]}) {
  return <div className="diag-scroll"><table><thead><tr>{['Маршрут','DNS-резолвер','Тип','Результат','Время','Сравнение с системным DNS','Полученные записи'].map(t=><th key={t}>{t}</th>)}</tr></thead><tbody>{rows.map((raw,i)=>{
-  const r=obj(raw);return <tr key={i}><td>{routeLabel(r.route)}</td><td>{str(r.resolver)}</td><td>{str(r.record_type)}</td><td>{label(r.status)}{r.error?<small>{str(r.error)}</small>:null}</td><td>{ms(r.duration_ms)}</td><td>{label(r.comparison)}</td><td>{Array.isArray(r.answers)?r.answers.map(str).join(', '):typeof r.answer_count==='number'?r.answer_count+' записей':'—'}</td></tr>
+  const r=obj(raw);return <tr key={i}><td>{routeLabel(r.route)}</td><td>{str(r.resolver)}</td><td>{str(r.record_type)}</td><td>{label(r.status)}{r.error?<small>{localizedError(r.error)}</small>:null}</td><td>{ms(r.duration_ms)}</td><td>{label(r.comparison)}</td><td>{Array.isArray(r.answers)?r.answers.map(str).join(', '):typeof r.answer_count==='number'?r.answer_count+' записей':'—'}</td></tr>
  })}</tbody></table></div>
 }
 function Attempts({values}:{values:Bag}) {
