@@ -124,18 +124,18 @@ function ReportView({ report, expert, setExpert }: { report: Report; expert: boo
       <h2>Внешний адрес на разных маршрутах</h2>
       {isLocal ? <div className="local-routes">{report.routes.map((r, i) => <div className="route-node" key={i}>
         <b>{r.name === 'direct' ? 'Прямое соединение' : r.name === 'environment' ? 'Прокси из переменных окружения' : r.name === 'windows-system' ? 'Windows Системный прокси Windows' : r.name}</b>
-        <span>Публичный IP: {r.public_ip || 'Не подтверждён'}；Источник: {r.source || 'Не записан'}{(r as RouteWithProxy).egress_proxy ? '；Прокси для проверки внешнего IP: ' + (r as RouteWithProxy).egress_proxy : ''}{(r as RouteWithProxy).proxy ? '；Прокси маршрута: ' + (r as RouteWithProxy).proxy : ''}</span>
-        {(r.country || r.country_code || r.asn || r.organization) && <span>；Регион / сеть: {[r.country || r.country_code, r.asn, r.organization].filter(Boolean).join(' / ')}{(r as RouteWithProxy).geo_source ? '（Источник: ' + (r as RouteWithProxy).geo_source + '）' : ''}</span>}
-        {(r as RouteWithProxy).geo_error && <span>；Не удалось определить регион: {(r as RouteWithProxy).geo_error}</span>}
-        {(r as RouteWithProxy).error && <span>；Описание: {(r as RouteWithProxy).error}</span>}
+        <span>Публичный IP: {r.public_ip || 'Не подтверждён'}; Источник: {r.source || 'Не записан'}{(r as RouteWithProxy).egress_proxy ? '; Прокси для проверки внешнего IP: ' + (r as RouteWithProxy).egress_proxy : ''}{(r as RouteWithProxy).proxy ? '; Прокси маршрута: ' + (r as RouteWithProxy).proxy : ''}</span>
+        {(r.country || r.country_code || r.asn || r.organization) && <span>; Регион / сеть: {[r.country || r.country_code, r.asn, r.organization].filter(Boolean).join(' / ')}{(r as RouteWithProxy).geo_source ? '（Источник: ' + (r as RouteWithProxy).geo_source + '）' : ''}</span>}
+        {(r as RouteWithProxy).geo_error && <span>; Не удалось определить регион: {(r as RouteWithProxy).geo_error}</span>}
+        {(r as RouteWithProxy).error && <span>; Описание: {(r as RouteWithProxy).error}</span>}
       </div>)}</div> : <div className="route">
         <RouteNode title="Браузер" text={String(report.platform.browser || report.platform.os || 'Браузер')} />
         <RouteNode title="Внешний адрес браузера" text={publicRoute?.public_ip ? publicRoute.public_ip + ' / ' + (publicRoute.source || 'Источник неизвестен') : 'Публичный IP не определён'} />
-        <RouteNode title="Claude Запрос браузера к официальному сервису" text={statusText(report.checks.find(c => c.id === 'anthropic.web_access')?.status || 'unknown')} />
+        <RouteNode title="Запрос браузера к официальному сервису Claude" text={statusText(report.checks.find(c => c.id === 'anthropic.web_access')?.status || 'unknown')} />
       </div>}
     </section>
 
-    {isLocal && <section className="panel"><h2>Настройки, считанные на этом компьютере</h2><p>Система: {String(report.platform.os || 'Неизвестно')}；Часовой пояс: {String(report.platform.timezone || 'Неизвестно')}；Язык: {String(report.platform.locale || 'Неизвестно')}</p><p>Claude Code：{String(report.platform.claude_version || report.platform.claude_path || 'Не найдено или не удалось прочитать')}；Системный прокси: {String(report.platform.system_proxy || 'Не удалось получить данные')}</p><p>Локальные DNS-серверы: {Array.isArray(report.platform.dns_servers) && report.platform.dns_servers.length ? report.platform.dns_servers.join('、') : 'Не удалось получить данные'}</p></section>}
+    {isLocal && <section className="panel"><h2>Настройки, считанные на этом компьютере</h2><p>Система: {String(report.platform.os || 'Неизвестно')}; Часовой пояс: {String(report.platform.timezone || 'Неизвестно')}; Язык: {String(report.platform.locale || 'Неизвестно')}</p><p>Claude Code: {String(report.platform.claude_version || report.platform.claude_path || 'Не найдено или не удалось прочитать')}; Системный прокси: {String(report.platform.system_proxy || 'Не удалось получить данные')}</p><p>Локальные DNS-серверы: {Array.isArray(report.platform.dns_servers) && report.platform.dns_servers.length ? report.platform.dns_servers.join(', ') : 'Не удалось получить данные'}</p></section>}
     {isLocal && <section className="panel"><h2>TLS-отпечаток локального соединения</h2>{browserTLS?.status === 'pass' ? <><p>Зафиксирован ClientHello, отправленный этой страницей на локальный порт. Хеш JA3: <code>{browserTLS.ja3_hash}</code></p><details><summary>Показать исходное значение JA3</summary><pre>{browserTLS.ja3}</pre></details></> : <p>Не удалось зафиксировать: {browserTLS?.reason || 'Браузер не вернул данные ClientHello'}</p>}</section>}
 
     <section className="panel">
@@ -192,7 +192,7 @@ function groupChecks(checks: Check[]) {
 }
 
 function categoryName(name: string) {
-  return ({ system: 'Региональные настройки компьютера / браузера', proxy: 'Внешний IP и тип прокси', dns: 'Разрешение доменных имён', tls: 'Защищённое соединение', websocket: 'Постоянное соединение', network: 'Claude Официальные сервисы' } as Record<string, string>)[name] || name
+  return ({ system: 'Региональные настройки компьютера / браузера', proxy: 'Внешний IP и тип прокси', dns: 'Разрешение доменных имён', tls: 'Защищённое соединение', websocket: 'Постоянное соединение', network: 'Официальные сервисы Claude' } as Record<string, string>)[name] || name
 }
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)
