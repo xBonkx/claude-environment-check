@@ -121,7 +121,7 @@ function Dashboard({report,expert,setExpert,t,lang}:{report:Report;expert:boolea
    <div className="summary-card"><div className="summary-head"><Globe2 size={19}/><span>{safeDate(report.generated_at)}</span></div><b>{overall(report,t)}</b><p>{format(t.scanStats,{duration:(toNumber(report.duration_ms,0)/1000).toFixed(1),routes:routes.length,checks:checks.length})}</p><div className="legend"><i className="dot pass"/>{t.pass}<i className="dot warn"/>{t.warn}<i className="dot fail"/>{t.fail}<i className="dot unknown"/>{t.unknown}</div></div>
   </section>
   <DeviceProfile report={report} t={t} lang={lang}/>
-  <section className="panel"><div className="panel-title"><div><Network size={19}/><h2>Сетевые маршруты</h2></div></div><RouteFlow report={report} t={t} lang={lang}/></section>
+  <section className="panel"><div className="panel-title"><div><Network size={19}/><h2>Сетевые маршруты</h2></div></div><RouteFlow report={report} t={t}/></section>
   <section className="panel"><div className="panel-title"><div><Terminal size={19}/><h2>{t.checks}</h2></div><div className="segmented"><button className={!expert?'active':''} onClick={()=>setExpert(false)}>{t.basic}</button><button className={expert?'active':''} onClick={()=>setExpert(true)}>{t.expert}</button></div></div>
    <div className="check-groups">{groups.length?groups.map(([name,items])=><CheckGroup key={name} name={friendlyCategory(name,lang)} checks={items} expert={expert} t={t} lang={lang}/>):<div className="empty-inline">{t.unknown}</div>}</div>
   </section>
@@ -158,10 +158,9 @@ function Score({value,label,hint}:{value:number;label:string;hint:string}) {
  return <div className="score-card"><div className="ring" style={{'--value':v*3.6+'deg'} as React.CSSProperties}><div><b>{v}</b><span>%</span></div></div><div><span>{label}</span><small>{hint}</small></div></div>
 }
 
-function RouteFlow({report,t,lang}:{report:Report;t:Copy;lang:Language}){
+function RouteFlow({report,t}:{report:Report;t:Copy}){
  const routes=array<Route>(report.routes)
  const checks=array<Check>(report.checks)
- const zh=true
  return <>
   <div className="device-grid">{routes.map((route,index)=><div className="device-signal" key={route.name+'-'+index}>
    <b>{route.name==='direct'?'Прямое соединение':route.name==='environment'?'Прокси из переменных окружения':route.name==='windows-system'?'Системный прокси Windows':String(route.name||t.routeUnknown)}</b>
