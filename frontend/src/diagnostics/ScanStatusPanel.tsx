@@ -49,6 +49,8 @@ export function ScanStatusPanel({report, running, error, progress, onScan, viewi
       </div>
       <button type="button" className="scan-status-action" disabled={running} onClick={onScan}>{action}</button>
     </div>
+    <p className="scan-scope-note">{mode==='browser'?'Проверки выполняет браузер.': 'Сетевые запросы выполняет диагностическая программа, не Claude Desktop.'} Результаты не подтверждают маршрут, данные, переданные клиентом, или статус учётной записи.</p>
+    {!showResults&&!running&&<p className="scan-scope-note">Сетевые проверки могут отправлять запросы напрямую и через настроенные прокси к Anthropic и сторонним диагностическим сервисам. Эти сервисы видят адрес соответствующего запроса.</p>}
     {showResults && <dl className="scan-status-counts">
       {(['pass','warn','fail','unknown'] as const).map(key =>
         <div key={key} data-result={key}><dt>{t[key]}</dt><dd>{counts[key]}</dd></div>

@@ -23,3 +23,11 @@ func TestShareOmitsPrivateFieldsButKeepsDNSFailure(t *testing.T) {
 		}
 	}
 }
+
+func TestShareDesktopPresenceKeepsOnlyBooleans(t *testing.T) {
+ r := model.Report{Checks: []model.Check{{ID: "desktop.presence", Status: model.Pass, Evidence: map[string]any{"desktop_process_checked": true, "desktop_process_found": true, "desktop_file_checked": false, "desktop_file_found": false, "path": "private-path", "pid": 42}}}}
+ b, err := ShareJSON(r)
+ if err != nil { t.Fatal(err) }
+ for _, s := range []string{"desktop.presence", "desktop_process_found", "desktop_file_found"} { if !strings.Contains(string(b), s) { t.Fatalf("missing %s", s) } }
+ for _, s := range []string{"private-path", "\"pid\""} { if strings.Contains(string(b), s) { t.Fatalf("unexpected private field %s", s) } }
+}

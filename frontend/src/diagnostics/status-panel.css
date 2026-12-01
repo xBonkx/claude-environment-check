@@ -88,3 +88,5 @@
   .scan-status-heading { align-items: start; flex-wrap: wrap; }
   .scan-status-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.scan-scope-note { font-size: .83rem; line-height: 1.5; color: var(--muted, #aaa); margin: .65rem 0 0; }

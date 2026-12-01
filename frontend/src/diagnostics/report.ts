@@ -8,6 +8,7 @@ const date = (v: unknown) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v
 const bool = (v: unknown) => typeof v === 'boolean' ? v : undefined
 const version = (v: unknown) => typeof v === 'string' && /^\d{1,2}\.\d{1,2}\.\d{1,3}(?:-web)?$/.test(v) ? v : 'unknown'
 const names = {
+ 'desktop.presence':'Claude Desktop: наличие приложения',
  'system.readiness':'Устройство и установка','network.config':'Сетевые параметры и окружение','network.certificates':'Пользовательские сертификаты Claude Code','system.proxy':'Системный прокси Windows','claude.auth_status':'Состояние входа Claude Code',
  'anthropic.access':'Доступ к API без ключа','anthropic.authenticated':'Проверка API-ключа','claude.doctor':'Диагностика Claude Code','dns.consistency':'Проверка DNS по маршрутам',
  'route.consistency':'Внешний адрес и прокси','egress.ip_type':'Данные об операторе внешней сети','tls.integrity':'Проверка TLS','websocket.access':'Рукопожатие WebSocket',
@@ -134,7 +135,7 @@ function row(v:unknown) {
 }
 function evidence(v:unknown, depth=0):Bag {
  const e=obj(v), out:Bag={}
- for(const name of ['logged_in','pac_configured','auto_detect','enabled','manual_server_configured','bypass_configured','probe_observed','handshake','handshake_ok','not_attempted','certificate_verified']) if(typeof e[name]==='boolean') out[name]=e[name]
+ for(const name of ['desktop_process_checked','desktop_process_found','desktop_file_checked','desktop_file_found','logged_in','pac_configured','auto_detect','enabled','manual_server_configured','bypass_configured','probe_observed','handshake','handshake_ok','not_attempted','certificate_verified']) if(typeof e[name]==='boolean') out[name]=e[name]
  if(Array.isArray(e.rows)) out.rows=e.rows.slice(0,128).map(row)
  if(e.attempts) out.attempts=attempts(e.attempts)
  if(e.status!==undefined && code(e.status)) out.status=code(e.status)

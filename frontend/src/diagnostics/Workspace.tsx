@@ -57,6 +57,8 @@ function Evidence({data}:{data:Bag}) {
  {data.status!==undefined && typeof data.status==='number'&&<Attempts values={{'Запрос':data}}/>}
  {data.scan_api_origin!==undefined&&<p>Фактический адрес проверки　{str(data.scan_api_origin)}</p>}
  {data.configured_api_origin!==undefined&&<p>Адрес, настроенный для текущего процесса　{str(data.configured_api_origin)||'Не задано'}</p>}
+ {typeof data.desktop_process_checked==='boolean'&&<p>Процесс Claude Desktop: {data.desktop_process_checked?(data.desktop_process_found?'Имя Claude.exe обнаружено':'Не найден среди проверенных процессов'):'Не проверено'}</p>}
+ {typeof data.desktop_file_checked==='boolean'&&<p>Стандартные пути установки: {data.desktop_file_checked?(data.desktop_file_found?'Найден исполняемый файл':'Не найден в проверенных путях'):'Не проверено'}</p>}
  {typeof data.logged_in==='boolean'&&<p>Claude Code　{data.logged_in?'Выполнен вход':'Вход не выполнен'}</p>}
  {typeof data.pac_configured==='boolean'&&<p>Настройка PAC　{data.pac_configured?'Настроено':'Не настроено'}</p>}
  {typeof data.auto_detect==='boolean'&&<p>Автоматическое обнаружение прокси　{data.auto_detect?'Включено':'Выключено'}</p>}
@@ -81,6 +83,7 @@ function Imported({value}:{value:ErrorObservation}) {
 }
 export function DiagnosticWorkspace({report,save,openFile,loaded,setLoaded}:{report:unknown;save?:Saver;openFile?:()=>Promise<string>;loaded:SafeReport|null;setLoaded:(r:SafeReport|null)=>void}){
  const [opening,setOpening]=useState(false)
+ const [filter,setFilter]=useState<'all'|'attention'|'unknown'>('all')
 
  const [imported,setImported]=useState<ErrorObservation|null>(null)
  const [fileError,setFileError]=useState<ErrorObservation|null>(null)
@@ -127,7 +130,9 @@ export function DiagnosticWorkspace({report,save,openFile,loaded,setLoaded}:{rep
   <div className="diag-head"><h2>{loaded?'Открытый локальный отчёт':hasReport?'Подробности проверки':'Отчёты и записи'}</h2><button type="button" disabled={opening} onClick={()=>void chooseReport()}>Открыть отчёт</button>{loaded&&<button onClick={()=>{setLoaded(null);setFileError(null);clearMessages()}}>Вернуться к текущей проверке</button>}
    {!openFile&&<input hidden ref={picker} type="file" aria-label="Выберите локальный отчёт" accept=".json,.html,application/json,text/html" onChange={load}/>}</div>
   {hasReport&&<>
-  {sorted.map((c,i)=>{const status=str(c.status), title=checkName(str(c.id)), skipped=c.observed===false&&c.status==='unknown';return <details className={'diag-item '+status} key={str(c.id)+i}><summary><span>{title==='Другие проверки'?(str(c.title)||title):title}</span><b>{skipped?'Нет данных / не запускалось':statusNames[status]??'Не определено'}</b></summary>
+  <div className="diag-actions" aria-label="Фильтр результатов"><button type="button" aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>Все проверки</button><button type="button" aria-pressed={filter==='attention'} onClick={()=>setFilter('attention')}>Ошибки и замечания</button><button type="button" aria-pressed={filter==='unknown'} onClick={()=>setFilter('unknown')}>Нет данных</button></div>
+  {sorted.filter(c=>filter==='all'||(filter==='attention'?(c.status==='fail'||c.status==='warn'):c.status==='unknown')).length===0&&<p>Нет проверок с выбранным статусом.</p>}
+  {sorted.filter(c=>filter==='all'||(filter==='attention'?(c.status==='fail'||c.status==='warn'):c.status==='unknown')).map((c,i)=>{const status=str(c.status), title=checkName(str(c.id)), skipped=c.observed===false&&c.status==='unknown';return <details className={'diag-item '+status} key={str(c.id)+i}><summary><span>{title==='Другие проверки'?(str(c.title)||title):title}</span><b>{skipped?'Нет данных / не запускалось':statusNames[status]??'Не определено'}</b></summary>
    {c.summary?<p>{str(c.summary)}</p>:null}{c.duration_ms!==undefined&&<small>Время　{ms(c.duration_ms)}</small>}{c.id==='network.certificates'?<CertificateEvidence data={obj(c.evidence)}/>:<Evidence data={obj(c.evidence)}/>}
   </details>})}</>}
   <details className="diag-paste"><summary>Импортировать сообщение об ошибке</summary><label>Вставьте сообщение об ошибке Claude<textarea ref={text} maxLength={65536} autoComplete="off" spellCheck={false} placeholder="HTTP-статус, JSON-ошибка или событие SSE без личных данных"/></label><button onClick={parse}>Разобрать ошибку</button></details>

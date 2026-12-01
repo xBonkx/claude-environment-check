@@ -115,3 +115,11 @@ test('Офлайн-отчёт сначала показывает счётчик
  assert.equal((html.match(/<dd>1<\/dd>/g)||[]).length,4)
  assert.deepEqual(openReport(html),report)
 })
+
+ test('Проверка Claude Desktop сохраняет только признаки обнаружения',()=>{
+ const report=project({checks:[{id:'desktop.presence',status:'pass',observed:true,evidence:{desktop_process_checked:true,desktop_process_found:true,desktop_file_checked:false,desktop_file_found:false,path:privateText,pid:42}}]})
+ assert.equal(report.checks[0].id,'desktop.presence')
+ assert.deepEqual(report.checks[0].evidence,{desktop_process_checked:true,desktop_process_found:true,desktop_file_checked:false,desktop_file_found:false})
+ assert.equal(openReport(JSON.stringify(report)).checks[0].id,'desktop.presence')
+ assert.ok(!JSON.stringify(report).includes(privateText))
+})

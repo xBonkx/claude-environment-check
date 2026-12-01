@@ -127,6 +127,8 @@ func (s *Scanner) Scan(ctx context.Context, opts model.ScanOptions) model.Report
 	results := make(chan routeResult, len(routes))
 	dnsResult := make(chan model.Check, 1)
 	authResult := make(chan model.Check, 1)
+	desktopResult := make(chan model.Check, 1)
+	go func() { desktopResult <- desktopCheck(ctx) }()
 	go func() { authResult <- claudeAuthStatus(ctx, r.Platform.ClaudePath) }()
 	go func() {
 		dnsCtx, cancel := context.WithTimeout(ctx, 2*timeout)
@@ -160,6 +162,7 @@ func (s *Scanner) Scan(ctx context.Context, opts model.ScanOptions) model.Report
 	}
 	sort.Slice(r.Routes, func(i, j int) bool { return r.Routes[i].Name < r.Routes[j].Name })
 	r.Checks = append(r.Checks, systemCheck(r.Platform))
+	r.Checks = append(r.Checks, <-desktopResult)
 	r.Checks = append(r.Checks, networkConfigCheck())
 	r.Checks = append(r.Checks, enterpriseCertificateCheck(started))
 	r.Checks = append(r.Checks, systemProxyCheck())

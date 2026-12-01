@@ -54,7 +54,7 @@ func member(s, list string) bool {
 }
 func knownRoute(s string) bool { return member(s, "direct environment windows-system system browser") }
 func knownCheck(id string) bool {
-	const ids = "system.readiness network.config network.certificates system.proxy claude.auth_status anthropic.authenticated claude.doctor route.consistency egress.ip_type dns.consistency anthropic.access tls.integrity websocket.access"
+	const ids = "desktop.presence system.readiness network.config network.certificates system.proxy claude.auth_status anthropic.authenticated claude.doctor route.consistency egress.ip_type dns.consistency anthropic.access tls.integrity websocket.access"
 	if member(id, ids) {
 		return true
 	}
@@ -92,7 +92,7 @@ func safeEvidence(input map[string]any) map[string]any {
 				out[key] = value
 			}
 		case bool:
-			if member(key, "observed certificate_verified not_attempted loggedIn logged_in enabled should_retry stream_error pac_configured auto_detect manual_server_configured bypass_configured probe_observed") {
+			if member(key, "desktop_process_checked desktop_process_found desktop_file_checked desktop_file_found observed certificate_verified not_attempted loggedIn logged_in enabled should_retry stream_error pac_configured auto_detect manual_server_configured bypass_configured probe_observed") {
 				out[key] = value
 			}
 		case string:
