@@ -55,10 +55,13 @@ jobs:
         run: choco install nsis -y --no-progress
       - name: Создать установщик
         shell: pwsh
+        working-directory: packaging/windows
         run: |
-          makensis /V2 packaging/windows/installer.nsi
+          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { throw "makensis.exe не найден: $makensis" }
+          & $makensis /V2 installer.nsi
           if ($LASTEXITCODE -ne 0) { throw 'Создание установщика NSIS завершилось с ошибкой' }
-          if (-not (Test-Path 'build/bin/ClaudeEnvironmentCheck-Setup-unsigned.exe')) { throw 'Установщик не найден после сборки' }
+          if (-not (Test-Path '..\..\build\bin\ClaudeEnvironmentCheck-Setup-unsigned.exe')) { throw 'Установщик не найден после сборки' }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release
