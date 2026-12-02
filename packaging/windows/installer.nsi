@@ -5,7 +5,6 @@ OutFile "..\..\build\bin\ClaudeEnvironmentCheck-Setup-unsigned.exe"
 InstallDir "$LOCALAPPDATA\Programs\ClaudeEnvironmentCheck"
 SetCompressor /SOLID lzma
 
-Page directory
 Page instfiles
 UninstPage uninstConfirm
 UninstPage instfiles
@@ -13,6 +12,10 @@ UninstPage instfiles
 LoadLanguageFile "${NSISDIR}\Contrib\Language files\Russian.nlf"
 
 Section "Установка"
+  ; Закрываем работающую копию перед заменой исполняемого файла.
+  nsExec::ExecToLog 'taskkill /F /IM ClaudeEnvironmentCheck.exe'
+  Pop $0
+  Sleep 800
   SetOutPath "$INSTDIR"
   File "..\..\build\bin\ClaudeEnvironmentCheck.exe"
   File "..\..\build\bin\claude-env-check.exe"

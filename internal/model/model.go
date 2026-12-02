@@ -4,7 +4,7 @@ import "time"
 
 const (
 	SchemaVersion = "2.0.0"
-	ToolVersion   = "0.3.2"
+	ToolVersion   = "0.3.3"
 	RulesVersion  = "2026.11.30-2"
 )
 

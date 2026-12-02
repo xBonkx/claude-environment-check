@@ -16,4 +16,10 @@ export function TestClaudeStability(arg1:string):Promise<Array<{host:string;tota
 
 export function TestProxy(arg1:string):Promise<Array<{host:string;http_status:number;duration_ms:number;tls_ok:boolean;outcome:string}>>;
 
+export function CheckForUpdate():Promise<{current_version:string;version:string;available:boolean;supported:boolean;notes?:string;published_at?:string;release_url?:string;asset_name?:string;download_size?:number}>;
+
+export function DownloadUpdate():Promise<string>;
+
+export function InstallUpdate(arg1:string):Promise<void>;
+
 export function Version():Promise<Record<string, string>>;

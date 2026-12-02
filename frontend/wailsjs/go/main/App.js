@@ -30,6 +30,18 @@ export function TestProxy(arg1) {
   return window['go']['main']['App']['TestProxy'](arg1);
 }
 
+export function CheckForUpdate() {
+  return window['go']['main']['App']['CheckForUpdate']();
+}
+
+export function DownloadUpdate() {
+  return window['go']['main']['App']['DownloadUpdate']();
+}
+
+export function InstallUpdate(arg1) {
+  return window['go']['main']['App']['InstallUpdate'](arg1);
+}
+
 export function Version() {
   return window['go']['main']['App']['Version']();
 }

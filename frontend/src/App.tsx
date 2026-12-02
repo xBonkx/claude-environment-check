@@ -7,6 +7,7 @@ import type {SafeReport} from './diagnostics/report'
 import {DiagnosticWorkspace} from './diagnostics/Workspace'
 import {NetworkPrivacyPanel} from './diagnostics/NetworkPrivacyPanel'
 import {HistoryPanel} from './diagnostics/HistoryPanel'
+import {UpdatePanel} from './diagnostics/UpdatePanel'
 import {dict,type Language} from './i18n'
 import type{Check,Evidence,Report,Route,ScanOptions,Status}from'./types'
 
@@ -77,6 +78,7 @@ export default function App(){
     <button className="icon compact" aria-label={t.settings} title={t.settings} onClick={()=>setSettings(!settings)}><Settings size={17}/></button>
    </div>
   </header>
+  <UpdatePanel/>
   <main>
    <ScanStatusPanel mode="desktop" report={loaded??report} viewingSaved={!!loaded} running={running} error={error} onScan={run} language={lang}/>
    <nav className="network-nav segmented" aria-label="Разделы программы"><button type="button" className={view==='diagnostics'?'active':''} aria-pressed={view==='diagnostics'} onClick={()=>setView('diagnostics')}>Диагностика</button><button type="button" className={view==='privacy'?'active':''} aria-pressed={view==='privacy'} onClick={()=>setView('privacy')}>Сетевая конфиденциальность</button><button type="button" className={view==='history'?'active':''} aria-pressed={view==='history'} onClick={()=>setView('history')}>История</button></nav>
@@ -89,7 +91,7 @@ export default function App(){
    {view==='history'&&<HistoryPanel report={loaded||running?null:report}/>}
   </main>
   {settings&&<SettingsPanel opts={opts} setOpts={setOpts} close={()=>setSettings(false)} t={t}/>}
-  <footer>v0.3.2{!loaded&&report&&' · '+t.rules+' '+report.rules_version}</footer>
+  <footer>v0.3.3{!loaded&&report&&' · '+t.rules+' '+report.rules_version}</footer>
  </div>
 }
 

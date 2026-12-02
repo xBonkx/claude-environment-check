@@ -13,7 +13,9 @@ import (
 	"claude-environment-check/internal/model"
 	"claude-environment-check/internal/redact"
 	"claude-environment-check/internal/scanner"
+	"claude-environment-check/internal/updater"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
+	goruntime "runtime"
 )
 
 type App struct {
@@ -37,6 +39,45 @@ func (a *App) TestProxy(raw string) ([]scanner.ProxyProbeResult, error) {
 
 func (a *App) TestClaudeStability(raw string) ([]scanner.ClaudeStabilityResult, error) {
 	return scanner.TestClaudeStability(a.ctx, raw)
+}
+
+func (a *App) CheckForUpdate() (updater.UpdateInfo, error) {
+	ctx := a.ctx
+	if ctx == nil { ctx = context.Background() }
+	info, err := updater.NewClient().Check(ctx, model.ToolVersion)
+	if err != nil { return updater.UpdateInfo{}, err }
+	info.Supported = isInstalledWindowsApp()
+	return info, nil
+}
+
+func (a *App) DownloadUpdate() (string, error) {
+	if !isInstalledWindowsApp() {
+		return "", fmt.Errorf("Автообновление доступно после установки приложения через официальный установщик Windows x64")
+	}
+	ctx := a.ctx
+	if ctx == nil { ctx = context.Background() }
+	return updater.NewClient().Download(ctx, model.ToolVersion)
+}
+
+func (a *App) InstallUpdate(path string) error {
+	if !isInstalledWindowsApp() {
+		return fmt.Errorf("Автообновление доступно после установки приложения через официальный установщик Windows x64")
+	}
+	if err := updater.LaunchInstaller(path); err != nil { return err }
+	if a.ctx != nil { runtime.Quit(a.ctx) }
+	return nil
+}
+
+func isInstalledWindowsApp() bool {
+	if goruntime.GOOS != "windows" || goruntime.GOARCH != "amd64" { return false }
+	localAppData := os.Getenv("LOCALAPPDATA")
+	if localAppData == "" { return false }
+	executable, err := os.Executable()
+	if err != nil { return false }
+	root := filepath.Join(localAppData, "Programs", "ClaudeEnvironmentCheck")
+	relative, err := filepath.Rel(root, executable)
+	if err != nil || relative == "." || relative == ".." || strings.HasPrefix(relative, ".."+string(os.PathSeparator)) { return false }
+	return true
 }
 
 // Используем системный диалог, чтобы WebView2 восстанавливал фокус после его закрытия.
