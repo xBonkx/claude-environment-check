@@ -32,14 +32,14 @@ jobs:
           $match = [regex]::Match($source, 'ToolVersion\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"')
           if (-not $match.Success) { throw 'Не удалось определить ToolVersion' }
           "value=$($match.Groups[1].Value)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-      - name: Проверить тесты Go
-        run: go test ./...
       - name: Собрать интерфейс Wails
         working-directory: frontend
         run: npm ci && npm run build
       - name: Собрать локальный веб-интерфейс
         working-directory: web
         run: npm ci && npm run build
+      - name: Проверить тесты Go
+        run: go test ./...
       - name: Установить Wails CLI
         run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
       - name: Собрать настольное приложение
