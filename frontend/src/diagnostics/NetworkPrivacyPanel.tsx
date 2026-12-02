@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import type {Report} from '../types'
-import {api,type ProxyProbeResult} from '../api'
+import {api,type ClaudeStabilityResult,type ProxyProbeResult} from '../api'
 
 const names:Record<string,string>={direct:'Прямое соединение',environment:'Прокси из окружения','windows-system':'Системный прокси Windows'}
 const statuses:Record<string,string>={pass:'Проверено',warn:'Есть замечания',fail:'Ошибка',unknown:'Не определено'}
@@ -13,6 +13,12 @@ function clock(time:Date,zone?:string){
 export function NetworkPrivacyPanel({report,saved}:{report:Report|null;saved:boolean}){
  const [now,setNow]=useState(()=>new Date())
  const [proxy,setProxy]=useState(''),[testing,setTesting]=useState(false),[proxyError,setProxyError]=useState(''),[proxyResults,setProxyResults]=useState<ProxyProbeResult[]>([])
+ const [stabilityTesting,setStabilityTesting]=useState(false),[stabilityError,setStabilityError]=useState(''),[stabilityResults,setStabilityResults]=useState<ClaudeStabilityResult[]>([])
+ async function testClaudeStability(){
+  if(stabilityTesting||!proxy.trim())return
+  setStabilityTesting(true);setStabilityError('');setStabilityResults([])
+  try {setStabilityResults(await api.testClaudeStability(proxy.trim()))} catch(e) {setStabilityError(e instanceof Error?e.message:String(e))} finally {setStabilityTesting(false)}
+ }
  async function testProxy(){
   if(testing||!proxy.trim())return
   setTesting(true);setProxyError('');setProxyResults([])
@@ -31,10 +37,14 @@ export function NetworkPrivacyPanel({report,saved}:{report:Report|null;saved:boo
   </div>
   <h3>Проверка отдельного прокси — Codex и Claude</h3>
   <p className="panel-hint">Проверьте существующий разрешённый HTTP(S) или SOCKS5-прокси. Запросы к четырём сервисам выполняются без API-ключа, без входа в аккаунт и без прямого резервного маршрута. Это не проверка трафика Codex или Claude Desktop.</p>
-  <div className="proxy-probe-form"><label>Адрес прокси<input value={proxy} disabled={testing} onChange={e=>{setProxy(e.target.value);setProxyResults([]);setProxyError('')}} placeholder="http://127.0.0.1:8080" autoComplete="off" spellCheck={false}/></label><button type="button" className="primary" disabled={testing||!proxy.trim()} onClick={()=>void testProxy()}>{testing?'Проверяем…':'Проверить прокси'}</button></div>
+  <div className="proxy-probe-form"><label>Адрес прокси<input value={proxy} disabled={testing||stabilityTesting} onChange={e=>{setProxy(e.target.value);setProxyResults([]);setProxyError('');setStabilityResults([]);setStabilityError('')}} placeholder="http://127.0.0.1:8080" autoComplete="off" spellCheck={false}/></label><button type="button" className="primary" disabled={testing||stabilityTesting||!proxy.trim()} onClick={()=>void testProxy()}>{testing?'Проверяем…':'Проверить прокси'}</button>
+   <button type="button" disabled={testing||stabilityTesting||!proxy.trim()} onClick={()=>void testClaudeStability()}>{stabilityTesting?'Проверяем стабильность…':'Проверить стабильность Claude'}</button></div>
   {proxyError&&<p role="alert" className="error">{proxyError}</p>}
   {proxyResults.length>0&&<div className="device-grid" aria-live="polite">{proxyResults.map(row=><div className="device-signal" key={row.host}><b>{row.host}</b><span>{row.outcome==='http_response'?'Ответ HTTP '+row.http_status:row.outcome==='timeout'?'Истекло время ожидания':'Не удалось подключиться'}</span><small>{row.tls_ok?'TLS проверен':'TLS не подтверждён'} · {row.duration_ms} мс</small></div>)}</div>}
   {proxyResults.length>0&&<p className="panel-hint">Ответ HTTP не подтверждает вход в аккаунт или доступ к моделям. Ошибка может возникнуть на самом прокси, при DNS или TLS.</p>}
+  {stabilityError&&<p role="alert" className="error">{stabilityError}</p>}
+  {stabilityResults.length>0&&<div className="device-grid" aria-live="polite">{stabilityResults.map(row=><div className="device-signal" key={row.host}><b>{row.host}</b><span>Проверено TLS: {row.verified}/{row.total}; ошибок: {row.failures}</span><small>{row.verified?`Медиана ${row.median_ms} мс · диапазон ${row.min_ms}–${row.max_ms} мс`:'Нет подтверждённых TLS-соединений'}</small><div className="stability-attempts">{row.attempts.map(attempt=><span key={attempt.round}>#{attempt.round}: {attempt.http_status?`HTTP ${attempt.http_status}`:attempt.outcome} · {attempt.tls_ok?'TLS OK':'TLS —'} · {attempt.duration_ms} мс</span>)}</div></div>)}</div>}
+  {stabilityResults.length>0&&<p className="panel-hint">Выполнено до 5 новых HTTPS-соединений к каждому адресу через указанный прокси. API-запрос не содержит ключа; HTTP 401 для API без авторизации ожидаем и подтверждает только ответ после TLS. Это не измерение трафика Claude Desktop и не проверка входа в аккаунт.</p>}
   <h3>Наблюдения по маршрутам</h3>
   {saved&&<p>В обезличенном сохранённом отчёте IP и локальные параметры не сохраняются. Для подробностей выполните новую диагностику.</p>}
   {!saved&&!report&&<p>Нажмите «Начать проверку», чтобы получить сетевые наблюдения.</p>}

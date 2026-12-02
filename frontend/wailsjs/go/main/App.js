@@ -22,6 +22,14 @@ export function Scan(arg1) {
   return window['go']['main']['App']['Scan'](arg1);
 }
 
+export function TestClaudeStability(arg1) {
+  return window['go']['main']['App']['TestClaudeStability'](arg1);
+}
+
+export function TestProxy(arg1) {
+  return window['go']['main']['App']['TestProxy'](arg1);
+}
+
 export function Version() {
   return window['go']['main']['App']['Version']();
 }

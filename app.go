@@ -35,6 +35,10 @@ func (a *App) TestProxy(raw string) ([]scanner.ProxyProbeResult, error) {
 	return scanner.TestExplicitProxy(a.ctx, raw)
 }
 
+func (a *App) TestClaudeStability(raw string) ([]scanner.ClaudeStabilityResult, error) {
+	return scanner.TestClaudeStability(a.ctx, raw)
+}
+
 // Используем системный диалог, чтобы WebView2 восстанавливал фокус после его закрытия.
 func (a *App) OpenShare() (string, error) {
 	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: "Открыть локальный отчёт диагностики", Filters: []runtime.FileFilter{{DisplayName: "Отчёты диагностики (JSON / HTML)", Pattern: "*.json;*.html"}}})

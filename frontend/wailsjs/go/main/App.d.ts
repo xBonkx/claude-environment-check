@@ -12,4 +12,8 @@ export function OpenURL(arg1:string):Promise<void>;
 
 export function Scan(arg1:model.ScanOptions):Promise<model.Report>;
 
+export function TestClaudeStability(arg1:string):Promise<Array<{host:string;total:number;responses:number;verified:number;failures:number;min_ms:number;median_ms:number;max_ms:number;attempts:Array<{round:number;http_status:number;duration_ms:number;tls_ok:boolean;outcome:string}>}>>;
+
+export function TestProxy(arg1:string):Promise<Array<{host:string;http_status:number;duration_ms:number;tls_ok:boolean;outcome:string}>>;
+
 export function Version():Promise<Record<string, string>>;
